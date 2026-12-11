@@ -1,0 +1,58 @@
+{
+ "tag": "anne_quick",
+ "model": "output/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE",
+ "tasks": {
+  "eval_nll": {
+   "done": true,
+   "n": 4,
+   "mean": 9.458418130874634,
+   "ci95": [
+    8.720734119415283,
+    9.990530014038086
+   ],
+   "per_seq": [
+    9.553092002868652,
+    9.996685028076172,
+    9.984375,
+    8.299520492553711
+   ],
+   "median_seq_len": 209,
+   "sec_total": 91
+  },
+  "arc_mcq": {
+   "done": true,
+   "n": 20,
+   "correct": 3,
+   "accuracy": 0.15,
+   "ci95_wilson": [
+    0.05236779195949582,
+    0.36042329588695743
+   ],
+   "model_letter_dist": {
+    "B": 6,
+    "A": 8,
+    "D": 6
+   },
+   "gold_letter_dist": {
+    "A": 4,
+    "B": 6,
+    "D": 4,
+    "C": 6
+   },
+   "picks": "BADADADBADABAABBDADB",
+   "golds": "ABBDBBCDCCDBCCABDCAA",
+   "sec_total": 270
+  },
+  "greedy": {
+   "done": true,
+   "gens": [
+    {
+     "prompt": "The capital of France is",
+     "output": "The capital of France is \r\n, the    the   the ",
+     "sec": 229
+    }
+   ],
+   "sec_total": 229
+  }
+ }
+}
