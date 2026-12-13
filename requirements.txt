@@ -1,8 +1,10 @@
-torch>=2.0.0
-safetensors>=0.4.0
-huggingface_hub>=0.20.0
 numpy>=1.24.0
+requests>=2.31.0
+huggingface_hub>=0.20.0
 psutil>=5.9.0
+tokenizers>=0.15.0
 tqdm>=4.66.0
-transformers>=4.36.0
-datasets>=2.16.0
+# optional (not required for the wizard or the numpy verification stack):
+# torch>=2.0.0
+# transformers>=4.36.0
+# datasets>=2.16.0

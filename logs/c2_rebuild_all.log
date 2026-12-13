@@ -1,0 +1,12 @@
+[1/6] base download
+BASE OK (3776699672)
+[2/6] capture seqs
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+ModuleNotFoundError: No module named 'tokenizers'
+[3/6] ple rows
+[4/6] regen 192/192
+REGEN FAIL
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/z/my-project/anne_github/state/capture/seqs.npy'

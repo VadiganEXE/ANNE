@@ -1,0 +1,70 @@
+{
+  "run_id": "20261210-043038-68ca",
+  "pipeline_version": "0.2 legacy (immediate-implant pipeline; extract-first library not yet built by that version)",
+  "completed_at": "2026-12-10 (run 3)",
+  "donor_repo": "orcarouter/Qwen4-35B-A3B-abliterated",
+  "base_name": "Qwen3.5-2B-MoE-A1.3B-abliterated",
+  "donor_shards": 33,
+  "donor_total_bytes": 113646523896,
+  "donor_dtypes": "BF16 + I64",
+  "donor_layers": 40,
+  "donor_expert_layout": "fused gate_up_proj [E, 1024, 2048] + down_proj [E, 2048, 512] + shared expert",
+  "donor_moe_intermediate": 512,
+  "base_layers": 24,
+  "base_experts": 32,
+  "base_top_k": 12,
+  "base_hidden": 2048,
+  "base_moe_intermediate": 192,
+  "transplant_sets": 768,
+  "calibration": {
+    "corpus": "8756 sequences / 1427825 tokens from gsm8k + humaneval + arc",
+    "profile_seqs": 120,
+    "eval_set": "shuffle(1337)[120:168] - 48 held-out sequences",
+    "protection_set": "shakespeare.txt"
+  },
+  "stages": {
+    "A_base_profiling": {
+      "desc": "profile base on 120 calibration seqs, rank weak expert slots",
+      "minutes": 25.6,
+      "result": "768 weak expert slots ranked for eviction (coverage 100%)",
+      "eval_nll_base_cached": 2.0271
+    },
+    "B_donor_streaming": {
+      "desc": "HTTP-range donor streaming, Wanda channel pruning 512->192, float64 ridge projection, residual alignment (A_in/A_out)",
+      "mode": "range (zero donor disk)",
+      "layers_mapped": "24 target layers <- 40 donor layers",
+      "gb_streamed": 14.52,
+      "minutes": 49.8,
+      "result": "transplants ready for 768 slots"
+    },
+    "C_output_write": {
+      "desc": "progressive FP16 output write",
+      "output_bytes": 3776697000,
+      "tensor_patches": 2328,
+      "write_seconds": 40
+    }
+  },
+  "verification": {
+    "banded_audit": "PASS - exactly 2328 tensors changed (768 experts x 3 + 24 routers); everything else byte-identical or BF16->F16 rounding only",
+    "causality": "PASS - rel diff at t-1 <= 5e-6 across prefixes (probe.log)",
+    "nll_disclosure": "pipeline evaluator reported base NLL 2.0271 (cached); independent numpy evaluator measured 7.0273 on the same 48 held-out sequences with the same weights - discrepancy unresolved without torch; disclosed openly on the model card",
+    "quick_eval_anne_output_2026_12_11": {
+      "eval_nll": {"n_seqs": 4, "mean": 9.4584, "ci95": [8.7207, 9.9905], "note": "tiny smoke sample, not a benchmark"},
+      "arc_mcq": {"n": 20, "correct": 3, "accuracy": 0.15, "ci95_wilson": [0.0524, 0.3604]},
+      "greedy_gens": "3 prompts x 12 tokens (see state/quick_bench.json)"
+    }
+  },
+  "upload": {
+    "repo": "VADAGIN/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE",
+    "url": "https://huggingface.co/VADAGIN/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE",
+    "revision": "a4770390",
+    "bytes": 3776697000,
+    "sha256": "a8c3ca21fe95abcf49e51772aa0e73c34f4a5401cf7bc39c642cddb69d5d0561",
+    "server_side_verified": true
+  },
+  "evidence_files": [
+    "logs/run_full.log", "logs/run3_evidence.log", "logs/run2_evidence.log",
+    "logs/first_run_evidence.log", "logs/probe.log", "logs/freqcheck.log",
+    "logs/eval_all.log", "upload_sha256.txt"
+  ]
+}

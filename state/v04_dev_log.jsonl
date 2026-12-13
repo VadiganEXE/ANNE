@@ -1,0 +1,2 @@
+{"model": "basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated", "n_seqs": 16, "nll": 1.145039439201355, "t": 1797116843.8887486}
+{"model": "output/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE", "n_seqs": 4, "nll": 1.1316230297088623, "t": 1797116973.4580119}

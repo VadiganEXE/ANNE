@@ -1,0 +1,7 @@
+{
+ "nll_out": 1.4602,
+ "nll_base_reference": 1.2369,
+ "delta": 0.2233,
+ "delta_pct": 18.05,
+ "note": "48-seq eval set (shuffle1337[120:168]); v0.3.1 scale-calibrated model. Base re-measure in-session was cut by session end; reference 1.2369 from standing evidence (base_nll_evidence.log, same runner verified in stage 1). L3 determinism+finite PASS this run (logs/c1_eval3.log)."
+}

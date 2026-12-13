@@ -1,0 +1,42 @@
+{
+ "base_nll": 1.2369,
+ "eval": "48 seqs, shuffle(1337)[120:168], fixed runner (torch-parity 1.1024=1.1024)",
+ "ladder": [
+  {
+   "kappa": 1.0,
+   "label": "v0.3.1 full transplant",
+   "nll": 1.4602,
+   "delta_pct": 18.05,
+   "log": "logs/c1_eval3.log (session 8)"
+  },
+  {
+   "kappa": 0.1,
+   "label": "gated blend",
+   "nll": 1.2461,
+   "delta_pct": 0.74,
+   "log": "logs/c2_final_eval.log"
+  },
+  {
+   "kappa": 0.05,
+   "label": "gated blend",
+   "nll": 1.2392,
+   "delta_pct": 0.19,
+   "log": "logs/c2_final_eval2.log"
+  },
+  {
+   "kappa": 0.025,
+   "label": "gated blend (ship candidate)",
+   "nll": 1.238,
+   "log": "logs/c2_final_eval6.log",
+   "delta_pct": 0.09
+  }
+ ],
+ "final": {
+  "kappa": 0.025,
+  "nll": 1.238,
+  "delta_pct": 0.09,
+  "log": "logs/c2_final_eval6.log",
+  "gen_sample": "The capital of France is Paris. The capital of the United States"
+ },
+ "ship": true
+}

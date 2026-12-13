@@ -1,0 +1,42 @@
+ple cache hit: 107215/107215
+  donor L0: kept Xs rows (4096, 2048) (74s, 1.72 GB)
+  donor L1: kept Xs rows (4096, 2048) (80s, 3.45 GB)
+  donor L2: passthrough (69s, 5.13 GB)
+  donor L3: passthrough (67s, 6.80 GB)
+  donor L4: passthrough (71s, 8.48 GB)
+  donor L5: passthrough (71s, 10.18 GB)
+  donor L6: passthrough (68s, 11.85 GB)
+  donor L7: passthrough (67s, 13.54 GB)
+  donor L8: passthrough (69s, 15.23 GB)
+  donor L9: passthrough (70s, 16.89 GB)
+  donor L10: passthrough (68s, 18.55 GB)
+  donor L11: passthrough (67s, 20.21 GB)
+  donor L12: passthrough (68s, 21.88 GB)
+  donor L13: passthrough (69s, 23.56 GB)
+  donor L14: kept Xs rows (4096, 2048) (72s, 25.25 GB)
+donor Xs ready for layers [0, 1, 14]
+  target L0: 8 slots regenerated (41s), match so far 8/8
+  target L1: 8 slots regenerated (43s), match so far 16/16
+  target L2: 8 slots regenerated (41s), match so far 24/24
+  target L3: 8 slots regenerated (32s), match so far 32/32
+  target L4: 8 slots regenerated (38s), match so far 40/40
+  target L5: 8 slots regenerated (38s), match so far 48/48
+  target L6: 8 slots regenerated (38s), match so far 56/56
+  target L7: 8 slots regenerated (29s), match so far 64/64
+  target L8: 8 slots regenerated (42s), match so far 72/72
+  target L9: 8 slots regenerated (39s), match so far 80/80
+  target L10: 8 slots regenerated (39s), match so far 88/88
+  target L11: 8 slots regenerated (30s), match so far 96/96
+  target L12: 8 slots regenerated (39s), match so far 104/104
+  target L13: 8 slots regenerated (38s), match so far 112/112
+  target L14: 8 slots regenerated (39s), match so far 120/120
+  target L15: 8 slots regenerated (29s), match so far 128/128
+  target L16: 8 slots regenerated (40s), match so far 136/136
+  target L17: 8 slots regenerated (41s), match so far 144/144
+  target L18: 8 slots regenerated (41s), match so far 152/152
+  target L19: 8 slots regenerated (30s), match so far 160/160
+  target L20: 8 slots regenerated (40s), match so far 168/168
+  target L21: 8 slots regenerated (42s), match so far 176/176
+  target L22: 8 slots regenerated (39s), match so far 184/184
+  target L23: 8 slots regenerated (30s), match so far 192/192
+REGENERATION COMPLETE: 192/192 fits match the manifest

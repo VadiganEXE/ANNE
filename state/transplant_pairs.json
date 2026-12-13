@@ -1,0 +1,146 @@
+{
+ "0": {
+  "donor": 0,
+  "e_in": 2.5305,
+  "e_out": 0.9295,
+  "verdict": "incompatible"
+ },
+ "1": {
+  "donor": 0,
+  "e_in": 1.6621,
+  "e_out": 1.3174,
+  "verdict": "incompatible"
+ },
+ "2": {
+  "donor": 0,
+  "e_in": 1.5959,
+  "e_out": 1.4367,
+  "verdict": "incompatible"
+ },
+ "3": {
+  "donor": 0,
+  "e_in": 1.7097,
+  "e_out": 1.7472,
+  "verdict": "incompatible"
+ },
+ "4": {
+  "donor": 0,
+  "e_in": 1.7621,
+  "e_out": 1.8889,
+  "verdict": "incompatible"
+ },
+ "5": {
+  "donor": 0,
+  "e_in": 1.7854,
+  "e_out": 1.94,
+  "verdict": "incompatible"
+ },
+ "6": {
+  "donor": 0,
+  "e_in": 1.7838,
+  "e_out": 1.9467,
+  "verdict": "incompatible"
+ },
+ "7": {
+  "donor": 0,
+  "e_in": 1.8495,
+  "e_out": 1.9123,
+  "verdict": "incompatible"
+ },
+ "8": {
+  "donor": 1,
+  "e_in": 2.2652,
+  "e_out": 2.0334,
+  "verdict": "incompatible"
+ },
+ "9": {
+  "donor": 1,
+  "e_in": 2.1555,
+  "e_out": 2.0061,
+  "verdict": "incompatible"
+ },
+ "10": {
+  "donor": 14,
+  "e_in": 2.1977,
+  "e_out": 1.9855,
+  "verdict": "incompatible"
+ },
+ "11": {
+  "donor": 14,
+  "e_in": 2.1999,
+  "e_out": 1.9857,
+  "verdict": "incompatible"
+ },
+ "12": {
+  "donor": 14,
+  "e_in": 2.251,
+  "e_out": 2.1665,
+  "verdict": "incompatible"
+ },
+ "13": {
+  "donor": 14,
+  "e_in": 2.354,
+  "e_out": 2.418,
+  "verdict": "incompatible"
+ },
+ "14": {
+  "donor": 14,
+  "e_in": 2.4015,
+  "e_out": 2.5672,
+  "verdict": "incompatible"
+ },
+ "15": {
+  "donor": 14,
+  "e_in": 2.4959,
+  "e_out": 2.8516,
+  "verdict": "incompatible"
+ },
+ "16": {
+  "donor": 14,
+  "e_in": 2.5151,
+  "e_out": 2.7903,
+  "verdict": "incompatible"
+ },
+ "17": {
+  "donor": 14,
+  "e_in": 2.6273,
+  "e_out": 2.8095,
+  "verdict": "incompatible"
+ },
+ "18": {
+  "donor": 1,
+  "e_in": 2.5068,
+  "e_out": 2.7953,
+  "verdict": "incompatible"
+ },
+ "19": {
+  "donor": 0,
+  "e_in": 2.1137,
+  "e_out": 2.8445,
+  "verdict": "incompatible"
+ },
+ "20": {
+  "donor": 0,
+  "e_in": 2.0833,
+  "e_out": 2.7023,
+  "verdict": "incompatible"
+ },
+ "21": {
+  "donor": 0,
+  "e_in": 2.084,
+  "e_out": 2.6552,
+  "verdict": "incompatible"
+ },
+ "22": {
+  "donor": 1,
+  "e_in": 2.4615,
+  "e_out": 2.6326,
+  "verdict": "incompatible"
+ },
+ "23": {
+  "donor": 1,
+  "e_in": 2.419,
+  "e_out": 2.5738,
+  "verdict": "incompatible"
+ }
+}

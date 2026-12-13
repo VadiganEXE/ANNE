@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/z/my-project/anne_github/scripts/c2_regen_v031.py", line 275, in <module>
+    main()
+  File "/home/z/my-project/anne_github/scripts/c2_regen_v031.py", line 155, in main
+    seqs = load_capture_seqs()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/z/my-project/anne_github/scripts/c2_regen_v031.py", line 80, in load_capture_seqs
+    return list(np.load(CAP / 'seqs.npy', allow_pickle=True))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 459, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/z/my-project/anne_github/state/capture/seqs.npy'

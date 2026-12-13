@@ -1,0 +1,31 @@
+24 layers with transplanted slots
+probe: 24 seqs / 3582 tokens (6 per domain)
+  fwd 1/24 (15s, 170 slot-stats)
+  fwd 2/24 (30s, 183 slot-stats)
+  fwd 3/24 (45s, 188 slot-stats)
+  fwd 4/24 (60s, 190 slot-stats)
+  fwd 5/24 (74s, 190 slot-stats)
+  fwd 6/24 (89s, 190 slot-stats)
+  fwd 7/24 (103s, 190 slot-stats)
+  fwd 8/24 (120s, 190 slot-stats)
+  fwd 9/24 (135s, 191 slot-stats)
+  fwd 10/24 (151s, 191 slot-stats)
+  fwd 11/24 (163s, 191 slot-stats)
+  fwd 12/24 (175s, 191 slot-stats)
+  fwd 13/24 (189s, 191 slot-stats)
+  fwd 14/24 (201s, 191 slot-stats)
+  fwd 15/24 (215s, 191 slot-stats)
+  fwd 16/24 (228s, 191 slot-stats)
+  fwd 17/24 (241s, 191 slot-stats)
+  fwd 18/24 (254s, 191 slot-stats)
+  fwd 19/24 (271s, 191 slot-stats)
+  fwd 20/24 (285s, 191 slot-stats)
+  fwd 21/24 (299s, 191 slot-stats)
+  fwd 22/24 (313s, 191 slot-stats)
+  fwd 23/24 (326s, 191 slot-stats)
+  fwd 24/24 (342s, 191 slot-stats)
+kappa=0.05: 188/192 slots active, mean alpha 0.043, alpha=1 slots 0
+kappa=0.1: 188/192 slots active, mean alpha 0.086, alpha=1 slots 0
+kappa=0.25: 188/192 slots active, mean alpha 0.215, alpha=1 slots 0
+cos: mean -0.001 median -0.000 max 0.040 min -0.045 (n>=30 slots: 188)
+done in 342s -> state/v04_slot_stats.json

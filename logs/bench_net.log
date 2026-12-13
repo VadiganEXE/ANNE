@@ -1,0 +1,3 @@
+target: https://huggingface.co/orcarouter/Qwen4-35B-A3B-abliterated/resolve/main/model-00016-of-00033.safetensors
+bytes=201326592 secs=4 rate=50.3 MB/s (6 streams)
+expected: 201326592 bytes

@@ -1,0 +1,4 @@
+576 patch tensors loaded (453MB)
+patched 576, copied 2096 (total 2672)
+output: output/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE/model.safetensors (3.777GB) in 11s
+removed state/v03_weights.npz (patches folded; disk freed)

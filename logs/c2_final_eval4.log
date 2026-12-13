@@ -1,0 +1,6 @@
+final gate: 48 seqs
+output runner loaded (0s)
+L3 determinism (8 seqs, two passes): True
+L3 finite activations: True
+  [nll] 8/48
+  [nll] 16/48

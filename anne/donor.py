@@ -7,6 +7,8 @@ Works for single-file and multi-shard HF repositories.
 from __future__ import annotations
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import struct
 import time
 from pathlib import Path
@@ -32,6 +34,10 @@ class DonorStreamer:
         self.cache_dir = Path(cache_dir) if cache_dir else None
         if self.cache_dir:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self._cdn: Dict[str, str] = {}
+        self._cdn_lock = threading.Lock()
+        self._sess: Dict[int, requests.Session] = {}
+        self._sess_lock = threading.Lock()
 
     # ---- low level -------------------------------------------------------
     def _auth(self):
@@ -39,6 +45,36 @@ class DonorStreamer:
 
     def _url(self, shard: str) -> str:
         return f"https://huggingface.co/{self.repo_id}/resolve/main/{shard}"
+
+    def cdn_url(self, shard: str) -> str:
+        """Resolve a shard to its final CDN URL (cached, one resolver hit).
+
+        HF rate-limits the /resolve endpoint (5000/5min observed). Range
+        requests against the resolved CDN URL (with its signed params) do
+        not touch the resolver, so all subsequent reads are un-counted.
+        """
+        with self._cdn_lock:
+            if shard in self._cdn:
+                return self._cdn[shard]
+            for attempt in range(6):
+                try:
+                    with requests.get(self._url(shard), headers=self._auth(),
+                                      allow_redirects=False, timeout=30) as r:
+                        loc = r.headers.get('Location', '')
+                        if r.status_code in (301, 302, 303, 307, 308) and loc:
+                            self._cdn[shard] = loc
+                            return loc
+                        if r.status_code == 200:
+                            # small file: no redirect; use the resolve URL
+                            self._cdn[shard] = self._url(shard)
+                            return self._cdn[shard]
+                        if r.status_code == 429:
+                            time.sleep(20 + 10 * attempt)
+                            continue
+                        raise IOError(f'cdn resolve {shard}: HTTP {r.status_code}')
+                except requests.RequestException as e:
+                    time.sleep(5 + 5 * attempt)
+            raise IOError(f'cdn resolve failed for {shard}')
 
     def _read_exact(self, f, n: int):
         buf = b""
@@ -95,38 +131,82 @@ class DonorStreamer:
         return self.shard_header(self.weight_map[tensor_name])[tensor_name]
 
     # ---- tensor reads ----------------------------------------------------
+    def _session(self) -> requests.Session:
+        """Per-thread keep-alive session (TLS handshake reuse).
+
+        requests.get() opens a fresh TLS connection per call (~1s); with
+        ~5K small embed-row requests that alone is hours. Sessions are
+        keyed by thread id so parallel workers never share a socket.
+        """
+        tid = threading.get_ident()
+        with self._sess_lock:
+            if tid not in self._sess:
+                sess = requests.Session()
+                if self.token:
+                    sess.headers.update({'Authorization': f'Bearer {self.token}'})
+                self._sess[tid] = sess
+            return self._sess[tid]
+
+    def _get(self, url, headers, timeout=300):
+        """GET with retry/backoff; 429 waits, else re-raises."""
+        for attempt in range(5):
+            try:
+                with self._session().get(url, headers=headers,
+                                         stream=True, timeout=timeout) as r:
+                    if r.status_code == 429:
+                        time.sleep(15 + 10 * attempt)
+                        continue
+                    r.raise_for_status()
+                    return r.content
+            except requests.RequestException:
+                time.sleep(1.0 + attempt)
+        raise IOError(f'GET failed after 5 attempts: {url}')
+
     def _range_read(self, shard: str, byte_a: int, byte_b: int, what: str) -> bytes:
         """Read bytes [a, b) of a shard's data section, with retries."""
         shard_data_start = 8 + self._header_len(shard)
         self.requests_made += 1
-        last_err = None
-        data = None
-        for attempt in range(3):
-            try:
-                with requests.get(self._url(shard), headers={
-                        **self._auth(),
-                        "Range": f"bytes={shard_data_start + byte_a}-{shard_data_start + byte_b - 1}"},
-                        stream=True, timeout=300) as r:
-                    r.raise_for_status()
-                    data = r.content
-                break
-            except Exception as e:
-                last_err = e
-                time.sleep(1.0 + attempt)
-        if data is None:
-            raise IOError(f"range read failed for {what}: {last_err}")
+        data = self._get(self.cdn_url(shard),
+                         {"Range": f"bytes={shard_data_start + byte_a}-{shard_data_start + byte_b - 1}"})
+        self.bytes_read += len(data)
         if len(data) != byte_b - byte_a:
             raise IOError(f"range read mismatch for {what}: {len(data)} != {byte_b - byte_a}")
-        self.bytes_read += len(data)
         return data
 
-    def tensor_bytes(self, tensor_name: str) -> bytes:
-        """Fetch exactly the byte range of one tensor."""
+    def tensor_bytes(self, tensor_name: str, chunk_mb=32, workers=6):
+        """Fetch exactly the byte range of one tensor.
+
+        Large ranges are split into parallel chunk requests (32MB each,
+        6 workers): single 1GB requests stall against the CDN (observed),
+        while 32MB ranges stream fine (10MB/s+ per request).
+        """
         shard = self.weight_map[tensor_name]
         hdr = self.shard_header(shard)
         m = hdr[tensor_name]
         a, b = m["data_offsets"]
-        return self._range_read(shard, a, b, tensor_name)
+        n = b - a
+        if n <= chunk_mb * 1024 * 1024:
+            return self._range_read(shard, a, b, tensor_name)
+        csz = chunk_mb * 1024 * 1024
+        nchunks = (n + csz - 1) // csz
+        out = [None] * nchunks
+        done = [0]
+        lock = threading.Lock()
+
+        def work(i):
+            ca = i * csz
+            cb = min((i + 1) * csz, n)
+            out[i] = self._range_read(shard, a + ca, a + cb,
+                                      f'{tensor_name}[{i}/{nchunks}]')
+            with lock:
+                done[0] += 1
+
+        with ThreadPoolExecutor(workers) as tp:
+            list(tp.map(work, range(nchunks)))
+        data = b''.join(out)
+        if len(data) != n:
+            raise IOError(f'{tensor_name}: chunked fetch got {len(data)} != {n}')
+        return data
 
     def tensor_slice_f32(self, tensor_name: str, idx: int) -> np.ndarray:
         """One expert's slice of a fused [E, a, b] tensor — reads only that
@@ -162,6 +242,40 @@ class DonorStreamer:
             r.raise_for_status()
             self._hdr_len[shard] = struct.unpack("<Q", r.raw.read(8))[0]
         return self._hdr_len[shard]
+
+    def tensor_i64(self, tensor_name: str) -> np.ndarray:
+        """One I64 tensor as int64 ndarray (PLE hash constants)."""
+        m = self.tensor_meta(tensor_name)
+        if m["dtype"] != "I64":
+            raise ValueError(f"{tensor_name}: expected I64, got {m['dtype']}")
+        data = self.tensor_bytes(tensor_name)
+        return np.frombuffer(data, dtype=np.int64).reshape(m["shape"])
+
+    def embed_rows(self, ids: np.ndarray) -> np.ndarray:
+        """Row-gather of embed_tokens (T, 2048) fp32 — never materializes
+        the 2 GB embedding; one range request per contiguous id run."""
+        name = f"{PREF}embed_tokens.weight" if False else "model.language_model.embed_tokens.weight"
+        m = self.tensor_meta(name)
+        T_dim, W = m["shape"]
+        ids = np.asarray(ids, np.int64)
+        off0 = m["data_offsets"][0]
+        elem = 2 if m["dtype"] in ("BF16", "F16") else 4
+        out = np.empty((len(ids), W), np.float32)
+        # group consecutive ids into runs -> one request per run
+        i = 0
+        n = len(ids)
+        while i < n:
+            j = i
+            while j + 1 < n and ids[j + 1] == ids[j] + 1:
+                j += 1
+            a = off0 + int(ids[i]) * W * elem
+            b = off0 + (int(ids[j]) + 1) * W * elem
+            data = self._range_read(self.weight_map[name], a, b, "embed_rows")
+            w = np.frombuffer(data, dtype=np.uint16)
+            x = (w.astype(np.uint32) << 16).view(np.float32)
+            out[i:j + 1] = x.reshape(j - i + 1, W)
+            i = j + 1
+        return out
 
     def tensor_f32(self, tensor_name: str) -> np.ndarray:
         """One tensor as float32 ndarray (BF16 widened, F16 converted)."""

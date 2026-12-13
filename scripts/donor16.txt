@@ -1,0 +1,7 @@
+header bytes: 568
+metadata: {'format': 'pt'}
+num tensors: 4
+model.language_model.layers.10.mlp.experts.down_proj: BF16 [256, 2048, 512]
+model.language_model.layers.10.mlp.experts.gate_up_proj: BF16 [256, 1024, 2048]
+model.language_model.layers.9.mlp.experts.down_proj: BF16 [256, 2048, 512]
+model.language_model.layers.9.mlp.experts.gate_up_proj: BF16 [256, 1024, 2048]

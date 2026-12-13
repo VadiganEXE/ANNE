@@ -1,0 +1,319 @@
+"""Phase C: paired activation capture for ERA + layer compat + router analysis.
+
+64 sequences (16 per domain: gsm8k, humaneval, arc, wikitext), same token ids
+through target (local base, verified runner) and donor (streamed, verified
+runner). Single pass per model; per-layer statistics are written to
+state/capture/{target,donor}/L{L}.npz immediately, then dropped.
+
+Capture points per layer (identical functional position in both models):
+  X = MoE input  (target: post_attention_layernorm(h); donor: mlp-hc mixed2)
+  h = residual stream entering the MoE block (target: h; donor: hyper_in2)
+  router logits at X
+Per-layer outputs (fp32):
+  Sxx=X^T X, Sxh=X^T h, Sxl=X^T logits... (kept minimal: Sxx, Sxh, means, N)
+  per-domain selection counts (top-k), routing entropy
+  4096-token retained samples of X and h for held-out alignment error
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from anne.donor import DonorStreamer
+from anne_np import donor_runner as DR
+from anne_np import runner as BR
+from anne_np.runner import P as BP, rmsnorm
+
+CAP = ROOT / 'state/capture'
+BASE = ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
+REPO = 'orcarouter/Qwen4-35B-A3B-abliterated'
+TOKF = open('/home/z/my-project/anne_repo/Hf.txt').read().strip()
+SAMPLE_TOKENS = 4096
+
+
+def load_capture_seqs(n_per_domain=16, seed=7):
+    from tokenizers import Tokenizer
+    tk = Tokenizer.from_file(str(BASE / 'tokenizer.json'))
+    ds = {
+        'gsm8k': [json.loads(l)['text'] for l in open(ROOT / 'datasets/gsm8k.jsonl')],
+        'humaneval': [json.loads(l)['text'] for l in open(ROOT / 'datasets/humaneval.jsonl')],
+        'arc': [json.loads(l)['text'] for l in open(ROOT / 'datasets/arc.jsonl')],
+        'wikitext': [json.loads(l)['text'] for l in open(ROOT / 'datasets/wikitext.jsonl')],
+    }
+    r = np.random.RandomState(seed)
+    seqs, doms = [], []
+    for name, texts in ds.items():
+        pick = r.choice(len(texts), n_per_domain, replace=False)
+        for i in pick:
+            ids = tk.encode(texts[int(i)], add_special_tokens=False).ids
+            if len(ids) >= 16:
+                seqs.append(np.array(ids[:512], np.int64))
+                doms.append(name)
+    return seqs, doms
+
+
+def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
+    """Write one layer's capture file."""
+    N = X.shape[0]
+    Sxx = np.asarray(X.T @ X, np.float32)
+    Sxh = np.asarray(X.T @ h, np.float32)
+    probs = np.exp(logits - logits.max(-1, keepdims=True))
+    probs = probs / probs.sum(-1, keepdims=True)
+    ent = -(probs * np.log(probs + 1e-12)).sum(-1)
+    n_dom = int(dom_of_token.max()) + 1
+    n_exp = logits.shape[1]
+    topk = np.argsort(-probs, 1, kind='stable')[:, :topk_n]
+    sel = np.zeros((n_dom, n_exp), np.int64)
+    for d in range(n_dom):
+        m = dom_of_token == d
+        for e in range(n_exp):
+            sel[d, e] = int((topk[m] == e).sum())
+    keep = min(SAMPLE_TOKENS, N)
+    idx = np.random.RandomState(11).choice(N, keep, replace=False)
+    # disk budget: hs is the dominant term (donor: 4-stream 8192-wide).
+    # Cap hs rows at HS_TOKENS (2048); regression fits fine at 2048 samples
+    # (Xs keeps 4096). Roughly halves per-layer disk on the donor side.
+    hkeep = min(2048, keep)
+    hidx = idx[:hkeep] if hkeep < keep else idx
+    np.savez_compressed(
+        npz,
+        mu_x=X.mean(0), mu_h=h.mean(0), N=N,
+        Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),
+        router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
+        sel_counts=sel, topk=topk.astype(np.int16),
+        dom_of_token=dom_of_token.astype(np.int8))
+    return dict(N=N, mean_ent=float(ent.mean()))
+
+
+def capture_target(seqs, doms, on_layer=None):
+    """One pass, per-layer npz. Mirrors BR.Runner.forward exactly."""
+    out = CAP / 'target'
+    out.mkdir(parents=True, exist_ok=True)
+    r = BR.Runner(str(BASE))
+    dom_names = sorted(set(doms))
+    dom_of_seq = np.array([dom_names.index(d) for d in doms])
+
+    # concatenated state per layer: build token-aligned lists
+    per_layer_X = [[] for _ in range(r.L)]
+    per_layer_h = [[] for _ in range(r.L)]
+    per_layer_logits = [[] for _ in range(r.L)]
+    dom_of_token = np.concatenate([
+        np.full(len(s), dom_of_seq[i], np.int8) for i, s in enumerate(seqs)])
+    rope_cache = {}
+
+    emb = [r.embed_rows(s) for s in seqs]
+    for L in range(r.L):
+        t0 = time.time()
+        for i, ids in enumerate(seqs):
+            T = len(ids)
+            if T not in rope_cache:
+                rope_cache[T] = BR.Runner.rope_tables(T)
+            cos, sin = rope_cache[T]
+            h = emb[i]
+            hn = rmsnorm(h, r.w(f'{BP}layers.{L}.input_layernorm.weight'))
+            if L in r.linear_layers:
+                a = r.linear_attn(hn, L)
+            else:
+                a = r.full_attn(hn, L, cos, sin)
+            h = h + a
+            X = rmsnorm(h, r.w(f'{BP}layers.{L}.post_attention_layernorm.weight'))
+            per_layer_X[L].append(X)
+            per_layer_h[L].append(h)
+            # router logits only (need weights; compute directly)
+            pre = f'{BP}layers.{L}.mlp.'
+            logits = X @ r.w(pre + 'gate.weight').T
+            per_layer_logits[L].append(logits)
+            # MoE consume and update emb[i] (h updated by full moe incl shared)
+            emb[i] = h + r.moe(X, L)
+        X = np.concatenate(per_layer_X[L])
+        h_ = np.concatenate(per_layer_h[L])
+        lg = np.concatenate(per_layer_logits[L])
+        info = _dump_layer(out / f'L{L}.npz', X, h_, lg, dom_of_token, r.topk)
+        per_layer_X[L] = None
+        per_layer_h[L] = None
+        per_layer_logits[L] = None
+        if on_layer:
+            on_layer(L, 'target', info)
+        else:
+            print(f'  target L{L}: N={info["N"]} ent={info["mean_ent"]:.3f} '
+                  f'({time.time()-t0:.1f}s)', flush=True)
+
+
+def capture_donor(seqs, doms, on_layer=None):
+    """One pass through the donor with capture at mlp-hc points."""
+    out = CAP / 'donor'
+    out.mkdir(parents=True, exist_ok=True)
+    s = DonorStreamer(REPO, ROOT / 'donor_index.json', token=TOKF,
+                      cache_dir=ROOT / 'state/donor_hdrs')
+    dm = DR.DonorModel(s)
+    fetcher = DR.PleRowFetcher(s, dm.ple_mult, dm.ple_hs, dm.ple_ho)
+    rows = fetcher.needed_rows(seqs)
+    # disk cache of the ngram rows: 107K rows x 256B, saves ~11 min re-fetch
+    cache = CAP / 'ple_rows.npz'
+    need = set(int(x) for x in rows)
+    rmap = {}
+    if cache.exists():
+        c = np.load(cache)
+        have = c['row_ids']
+        tab = c['rows']
+        m = {int(r): i for i, r in enumerate(have)}
+        for r in need:
+            if r in m:
+                rmap[r] = tab[m[r]]
+        print(f'ple cache hit: {len(rmap)}/{len(need)}', flush=True)
+    missing = np.array(sorted(need - set(rmap)), np.int64)
+    if len(missing):
+        got = fetcher.fetch(missing, on_progress=lambda d, t:
+            print(f'  ple rows {d}/{t} ({d/max(t,1)*100:.0f}%)', flush=True)
+            if d % 20000 == 0 else None)
+        rmap.update(got)
+        ids = np.array(sorted(rmap), np.int64)
+        np.savez(cache, row_ids=ids,
+                 rows=np.stack([rmap[int(r)] for r in ids]))
+    print(f'donor PLE rows ready: {len(rmap)} unique', flush=True)
+
+    dom_names = sorted(set(doms))
+    dom_of_seq = np.array([dom_names.index(d) for d in doms])
+    dom_of_token = np.concatenate([
+        np.full(len(s_), dom_of_seq[i], np.int8) for i, s_ in enumerate(seqs)])
+
+    per_layer_X = [[] for _ in range(40)]
+    per_layer_h = [[] for _ in range(40)]
+    per_layer_logits = [[] for _ in range(40)]
+
+    # re-implement the forward loop with capture (mirrors DonorModel.forward)
+    # embeddings gathered in parallel across sequences (per-run range reads
+    # are small; serial gather was the earlier stall)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(16) as tp:
+        h_list = list(tp.map(s.embed_rows, [np.asarray(x, np.int64) for x in seqs]))
+    maxT = max(x.shape[0] for x in h_list)
+    H = np.zeros((len(seqs), maxT, 4, 2048), np.float32)
+    for i, hh in enumerate(h_list):
+        H[i, :hh.shape[0]] = hh.reshape(hh.shape[0], 1, 2048)
+
+    ck = CAP / 'donor_ckpt'
+    ck.mkdir(exist_ok=True)
+    # resume scan: find the highest layer with BOTH its dump and checkpoint;
+    # layers below it either have dumps already or are dead weight to redo.
+    # (Fixes the old flaw where deleted older checkpoints forced recompute.)
+    last_ok = -1
+    for L in range(40):
+        if (out / f'L{L}.npz').exists() and (ck / f'H_{L}.npz').exists():
+            last_ok = L
+    if last_ok >= 0:
+        L = last_ok
+        c = np.load(ck / f'H_{L}.npz')
+        H = np.zeros((len(seqs), maxT, 4, 2048), np.float32)
+        if 'ragged' in c.files:
+            ragged, lens = c['ragged'], c['lens']
+            ragged = ragged.astype(np.float32)
+            off = 0
+            for i in range(len(seqs)):
+                T = int(lens[i])
+                H[i, :T] = ragged[off:off + T].reshape(T, 4, 2048)
+                off += T
+            sz = ragged.nbytes
+        else:                      # v1 format: padded (64, maxT, 4, 2048)
+            H[:] = c['H'].astype(np.float32)
+            sz = c['H'].nbytes
+        print(f'  donor: resuming after L{L} (ckpt {sz/1e6:.0f}MB)', flush=True)
+        start = last_ok + 1
+        # one-time: drop any older-layer checkpoints (only latest matters)
+        for old in range(last_ok):
+            p = ck / f'H_{old}.npz'
+            if p.exists():
+                p.unlink()
+    else:
+        start = 0
+    for L in range(start, 40):
+        t0 = time.time()
+        if L == 1:
+            H = dm._apply_ple(H, seqs, rmap)
+        is_lin = dm._is_linear(L)
+        att = DR.LinearAttn(s, L) if is_lin else DR.FullAttn(s, L)
+        moe = DR.MoE(s, L, full_fetch=True)   # selection-first parallel fetch
+        att_hc = DR.GatedResidual(s, L, 'attn')
+        moe_hc = DR.GatedResidual(s, L, 'mlp')
+        # per-seq attention/hyper-connections (state-dependent), then ONE
+        # batched MoE call for the whole layer (one expert fetch per layer,
+        # not per sequence — per-seq MoE calls re-fetched ~5GB/layer)
+        states = []
+        for i in range(len(seqs)):
+            T = h_list[i].shape[0]
+            x = H[i, :T].reshape(T, -1)
+            mixed, hyper_in, inj = att_hc(x)
+            cos, sin = DR.rope_tables(T)
+            a = att(mixed) if is_lin else att(mixed, cos, sin)
+            x = hyper_in + (inj[:, :, None] * a[:, None, :]).reshape(T, 8192)
+            mixed2, hyper_in2, inj2 = moe_hc(x)
+            states.append((mixed2, hyper_in2, inj2))
+        cap = {}
+        X = np.concatenate([st[0] for st in states])       # (N,2048) MoE input
+        m = moe(X, capture=cap)                            # one batched call
+        # split outputs back per sequence and write the residual update
+        off = 0
+        for i in range(len(seqs)):
+            T = h_list[i].shape[0]
+            mixed2, hyper_in2, inj2 = states[i]
+            mi = m[off:off + T]
+            x = hyper_in2 + (inj2[:, :, None] * mi[:, None, :]).reshape(T, 8192)
+            H[i, :T] = x.reshape(T, 4, 2048)
+            per_layer_X[L].append(mixed2)
+            per_layer_h[L].append(hyper_in2)
+            off += T
+        per_layer_logits[L].append(cap['router_logits'])
+        X = np.concatenate(per_layer_X[L])
+        h_ = np.concatenate(per_layer_h[L])
+        lg = np.concatenate(per_layer_logits[L])
+        if (out / f'L{L}.npz').exists():
+            # seeded sampling -> byte-identical rewrite; skip to save disk churn
+            d_ = np.load(out / f'L{L}.npz')
+            info = dict(N=int(d_['N']), mean_ent=float(d_['entropy'].mean()))
+        else:
+            info = _dump_layer(out / f'L{L}.npz', X, h_, lg, dom_of_token, 8)
+        per_layer_X[L] = None
+        per_layer_h[L] = None
+        per_layer_logits[L] = None
+        del att, moe, att_hc, moe_hc, states
+        import gc; gc.collect()   # layer weights freed; return pages before next layer
+        # post-layer ragged checkpoint: concatenated real tokens only
+        # (163MB fp16 vs 409MB padded) — rebuild needs lens to re-scatter.
+        # NOTE: np.savez appends '.npz' unless the name already ends with it,
+        # so the temp name must end in .npz for replace() to find it.
+        ragged = np.concatenate([H[i, :h_list[i].shape[0]] for i in range(len(seqs))])
+        lens = np.array([h_list[i].shape[0] for i in range(len(seqs))], np.int32)
+        tmp = ck / f'H_{L}.npz.new.npz'
+        np.savez(tmp, ragged=ragged.astype(np.float16), lens=lens)
+        tmp.replace(ck / f'H_{L}.npz')
+        # only the latest checkpoint is ever needed for resume
+        for old in range(L):
+            p = ck / f'H_{old}.npz'
+            if p.exists():
+                p.unlink()
+        print(f'  donor L{L}: N={info["N"]} ent={info["mean_ent"]:.3f} '
+              f'({time.time()-t0:.1f}s, {s.bytes_read/1e9:.2f} GB)', flush=True)
+
+
+def main():
+    seqs, doms = load_capture_seqs()
+    print(f'capture set: {len(seqs)} seqs / {sum(len(s) for s in seqs)} tokens')
+    print('domains:', {d: doms.count(d) for d in sorted(set(doms))}, flush=True)
+    CAP.mkdir(parents=True, exist_ok=True)
+    np.save(CAP / 'seqs.npy', np.array(seqs, dtype=object), allow_pickle=True)
+    json.dump({'doms': doms}, open(CAP / 'doms.json', 'w'))
+
+    which = sys.argv[1] if len(sys.argv) > 1 else 'both'
+    if which in ('target', 'both'):
+        capture_target(seqs, doms)
+    if which in ('donor', 'both'):
+        capture_donor(seqs, doms)
+
+
+if __name__ == '__main__':
+    main()

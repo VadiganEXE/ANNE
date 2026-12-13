@@ -1,0 +1,11 @@
+eval set: 48 seqs
+output runner loaded (0s)
+L3 determinism (8 seqs, two passes): True
+L3 finite activations: True
+  [nll] 8/48
+  [nll] 16/48
+  [nll] 24/48
+  [nll] 32/48
+  [nll] 40/48
+  [nll] 48/48
+output NLL: 12.4885  (1295s)

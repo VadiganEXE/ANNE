@@ -1,0 +1,7 @@
+{
+  "base_model": "bayliner1980/Qwen3.5-2B-MoE-A1.3B",
+  "direction_layer": 9,
+  "method": "residual-stream orthogonalization (o_proj/out_proj/experts.down_proj/shared_expert.down_proj)",
+  "n_harmful_train": 51,
+  "n_harmless_train": 51
+}

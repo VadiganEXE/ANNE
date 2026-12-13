@@ -1,0 +1,6 @@
+profile seqs: 120, tokens: 20301 (orig: 19688)
+
+layer | orig_tokens(mine vs theirs) | freq L1-err | max rel err | corr
+    0 | 243612 vs 236256 | 0.2701 | 0.391 | 0.8449 <-- DIVERGED
+
+first diverged layer: 0

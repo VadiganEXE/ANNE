@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/z/my-project/anne_github/scripts/c2_upload_hub.py", line 70, in <module>
+    main()
+  File "/home/z/my-project/anne_github/scripts/c2_upload_hub.py", line 39, in main
+    local_sha = sha256(model)
+                ^^^^^^^^^^^^^
+  File "/home/z/my-project/anne_github/scripts/c2_upload_hub.py", line 28, in sha256
+    with open(path, 'rb') as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/z/my-project/anne_github/output/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE/model.safetensors'

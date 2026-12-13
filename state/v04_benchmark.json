@@ -1,0 +1,9 @@
+{
+ "nll_out": 1.238,
+ "nll_base_reference": 1.2369,
+ "delta": 0.0011,
+ "delta_pct": 0.09,
+ "kappa": 0.025,
+ "L3_det": true,
+ "L3_finite": true
+}

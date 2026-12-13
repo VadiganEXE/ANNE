@@ -1,0 +1,14 @@
+============================================================
+ANNE - Autonomous Neural Network Extraction
+============================================================
+Loaded Hugging Face token from Hf.txt
+Donor: orcarouter/Qwen4-35B-A3B-abliterated
+Donor validated: 33 shards, dtypes=['BF16', 'I64'] -> pure FP16/BF16: True
+Selected base: Qwen3.5-2B-MoE-A1.3B-abliterated
+
+Loading & tokenizing datasets ...
+Loaded 8756 sequences / 1427825 tokens from 3 file(s)
+Loaded 32773 sequences / 293574 tokens from 1 file(s)
+
+[eval] baseline NLL (held-out slice) ...
+[nll] 8/48 sequences

@@ -1,0 +1,42 @@
+probe seq len 219
+
+=== per-layer mean||h|| (mine) vs original profile mean_norm ===
+layer  0: mine     3.56  orig     2.20  ratio  1.615  max|h|     3.15
+layer  1: mine     4.68  orig     3.26  ratio  1.435  max|h|     3.44
+layer  2: mine     5.31  orig     3.88  ratio  1.368  max|h|     5.73
+layer  3: mine     5.10  orig     4.37  ratio  1.166  max|h|     3.40
+layer  4: mine     5.54  orig     4.90  ratio  1.131  max|h|     8.75
+layer  5: mine     5.63  orig     4.34  ratio  1.297  max|h|     8.68
+layer  6: mine     9.38  orig     4.04  ratio  2.321  max|h|    15.02
+layer  7: mine     8.87  orig     5.49  ratio  1.617  max|h|    14.00
+layer  8: mine     8.90  orig     4.23  ratio  2.103  max|h|    13.69
+layer  9: mine     9.27  orig     3.55  ratio  2.610  max|h|    13.56
+layer 10: mine     9.48  orig     3.65  ratio  2.600  max|h|    13.62
+layer 11: mine     9.01  orig     4.33  ratio  2.080  max|h|    11.94
+layer 12: mine     9.01  orig     5.59  ratio  1.611  max|h|    11.69
+layer 13: mine    10.35  orig     6.06  ratio  1.708  max|h|    11.50
+layer 14: mine    14.51  orig     7.75  ratio  1.873  max|h|    15.09
+layer 15: mine    12.42  orig    11.09  ratio  1.120  max|h|    12.86
+layer 16: mine    12.97  orig    11.62  ratio  1.116  max|h|    12.77
+layer 17: mine    13.45  orig    10.59  ratio  1.270  max|h|    12.71
+layer 18: mine    15.77  orig    10.78  ratio  1.464  max|h|    14.85
+layer 19: mine    16.08  orig    12.04  ratio  1.336  max|h|    15.09
+layer 20: mine    17.97  orig    11.93  ratio  1.506  max|h|    15.14
+layer 21: mine    20.56  orig    12.78  ratio  1.609  max|h|    15.08
+layer 22: mine    24.90  orig    15.76  ratio  1.580  max|h|    16.74
+layer 23: mine    27.59  orig    30.95  ratio  0.891  max|h|    25.05
+
+=== causality test ===
+prefix t=  8: rel diff at t-1 = 0.000003
+prefix t= 33: rel diff at t-1 = 0.000004
+prefix t= 64: rel diff at t-1 = 0.000001
+prefix t= 65: rel diff at t-1 = 0.000002
+prefix t=100: rel diff at t-1 = 0.000005
+prefix t=150: rel diff at t-1 = 0.000005
+prefix t=219: rel diff at t-1 = 0.000000
+
+=== last-token logits ===
+top-5 next tokens: [(14.028440475463867, 24), (12.854183197021484, 15), (12.189474105834961, 19), (10.768041610717773, 17), (10.057992935180664, 17639)]
+seq NLL = 8.0865 (first 8 positions: [ 9.451  5.674 15.267  7.572  7.714  8.95   4.214  5.626])
+position NLL min/max = 0.034/19.185
+causality failures: 0

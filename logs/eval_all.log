@@ -1,0 +1,13 @@
+=== NLL base (21:13) ===
+NLL over 48 seqs on basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated
+[nll] 8/48 sequences
+[nll] 16/48 sequences
+[nll] 24/48 sequences
+[nll] 32/48 sequences
+[nll] 40/48 sequences
+[nll] 48/48 sequences
+NLL[Qwen3.5-2B-MoE-A1.3B-abliterated] = 7.0273
+=== NLL anne-output (21:34) ===
+NLL over 48 seqs on output/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE
+[nll] 8/48 sequences
+[nll] 16/48 sequences

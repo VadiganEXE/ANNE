@@ -1,0 +1,12 @@
+NLL over 48 seqs on basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated
+[nll] 8/48 sequences
+[nll] 16/48 sequences
+[nll] 24/48 sequences
+[nll] 32/48 sequences
+[nll] 40/48 sequences
+[nll] 48/48 sequences
+NLL[Qwen3.5-2B-MoE-A1.3B-abliterated] = 1.2369
+PROMPT 'The capital of France is'
+  -> 'The capital of France is Paris. The capital of the United States is Washington, D'  (245s)
+PROMPT 'def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot'
+  -> 'def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = 0\n    while len(arr) > 1'  (226s)
