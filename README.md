@@ -16,8 +16,8 @@ The original base model is never modified.
 - GUI steps 5–7: historical run-state views and storage/replacement estimates,
   not executable extraction/compression/replacement operations.
 - GUI step 8: displays the CLI pipeline; it does not claim to run a transplant.
-- CLI transplant pipeline: paired capture, measured layer gate, actual target
-  expert-output capture, folded expert alignment, transactional checkpoint
+- CLI transplant pipeline: paired capture, measured layer gate, on-demand evaluation of actual target
+  expert outputs, folded expert alignment, transactional checkpoint
   writing, and same-runner NLL verification.
 
 ## Quick start
