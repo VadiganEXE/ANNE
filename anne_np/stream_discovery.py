@@ -104,7 +104,7 @@ def save_candidate(streamer, layer, expert, out_dir, stats, dataset_hits):
         "routing_weight_sum":float(stats["routing_weight_sum"][expert]),
         "weighted_output_contribution_l2":float(stats["contribution_l2_sum"][expert]),
         "dataset_hits":dataset_hits,
-        "selection_basis":"router frequency + normalized routing weight + per-domain coverage",
+        "selection_basis":"weighted expert output contribution + routing weight + activation frequency + per-domain coverage",
         "status":"provisional; requires alignment and held-out validation",
     }
     mt=dest/"metadata.tmp"; mt.write_text(json.dumps(meta,indent=2)); os.replace(mt,dest/"metadata.json")
