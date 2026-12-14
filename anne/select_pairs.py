@@ -1,7 +1,7 @@
 """Fail-closed target/donor layer pairing. Legacy e_out is ignored."""
 import json
 from pathlib import Path
-from anne.layer_selection import select_compatible_pairs
+from anne.layer_selection import rank_candidate_pairs
 from anne.capture_manifest import compatibility_fingerprint
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -26,13 +26,16 @@ def main():
     fp=ROOT/"state/layer_compat.fingerprint"
     if not fp.is_file() or fp.read_text().strip()!=fingerprint:
         raise SystemExit("layer matrix is stale; rerun scripts/c1_compat_matrix.py")
-    accepted,rejected=select_compatible_pairs(results,max_input_error=.25)
-    OUT.write_text(json.dumps({"version":2,"accepted":accepted,"rejected":rejected,
-                               "selection_metric":"heldout_target_to_donor_input_error"},indent=2))
-    print(f"accepted {len(accepted)}/24 layers; rejected {len(rejected)}")
-    for t,r in sorted(rejected.items(),key=lambda x:int(x[0])):
-        best=r["best_alternatives"][0]
-        print(f"target L{t}: rejected; best donor L{best['donor_layer']} e_in={best['e_in']:.4f}")
-    if not accepted: print("No compatible layer pair. No transplant is approved.")
+    candidates = rank_candidate_pairs(results)
+    OUT.write_text(json.dumps({
+        "version": 3,
+        "candidate_pairs": candidates,
+        "selection_metric": "diagnostic_raw_activation_error_only",
+        "compatibility_proven": False,
+    }, indent=2))
+    print(f"ranked donor-layer candidates for {len(candidates)}/24 target layers")
+    for t, pair in sorted(candidates.items(), key=lambda item: int(item[0])):
+        print(f"target L{t}: first candidate donor L{pair['donor_layer']} "
+              f"(diagnostic error={pair['diagnostic_error']:.4f}; not a compatibility verdict)")
 
 if __name__=="__main__": main()
