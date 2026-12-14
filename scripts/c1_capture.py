@@ -35,7 +35,9 @@ CAP = ROOT / 'state/capture'
 BASE = Path(cfg.base_model_path) if cfg.base_model_path else ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
 REPO = cfg.donor_repo or 'nokeepai/Qwen4-35B-A3B-Unbound'
 TOKF = cfg.hf_token
-SAMPLE_TOKENS = 4096
+SAMPLE_TOKENS = 8192   # was 4096: compat fits need more rows than dims (2048),
+                       # else the ridge map is underdetermined and held-out error
+                       # is dominated by training-span miss, not real incompatibility
 
 
 def load_capture_seqs(n_per_domain=16, seed=7):
