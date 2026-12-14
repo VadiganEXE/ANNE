@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compare candidate/base NLL on the same held-out sequence set."""
-import argparse,json,sys
+import argparse,json,sys,hashlib
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
@@ -20,7 +20,16 @@ def main():
     ap.add_argument("--candidate",default=str(ROOT/"output/ANNE-candidate"))
     ap.add_argument("--max-nll-regression",type=float,default=.01)
     ap.add_argument("--sequences",type=int,default=48)
-    a=ap.parse_args(); p=ROOT/"datasets/eval_seqs.npy"
+    a=ap.parse_args()
+    manifest_path=Path(a.candidate)/"checkpoint_manifest.json"
+    if not manifest_path.is_file(): raise SystemExit("candidate checkpoint manifest missing")
+    checkpoint_manifest=json.loads(manifest_path.read_text())
+    digest=hashlib.sha256()
+    with open(Path(a.base)/"model.safetensors","rb") as base_file:
+        for chunk in iter(lambda:base_file.read(8*1024*1024),b""): digest.update(chunk)
+    if digest.hexdigest()!=checkpoint_manifest.get("base_sha256"):
+        raise SystemExit("candidate was not built from the supplied base checkpoint")
+    p=ROOT/"datasets/eval_seqs.npy"
     if not p.is_file(): raise SystemExit(f"missing {p}")
     seqs=list(np.load(p,allow_pickle=True))[:a.sequences]
     if not seqs: raise SystemExit("evaluation set empty")
