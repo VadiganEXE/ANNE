@@ -13,6 +13,8 @@
    ranking is a routing-weight × expert-output-norm proxy, not exact causal
    ablation; it is not proof that a slot is redundant.
 6. Run `python scripts/c1_build_patches.py --slots-per-layer 1`. It
+   searches effective widths in ascending order, chooses the narrowest
+   held-out-passing width, and zero-pads to the target physical width. It
    recomputes actual target expert outputs on routed target activations,
    selects donor experts by router-mask overlap, and rejects held-out
    alignment failures.
@@ -32,5 +34,7 @@ after its hyper-connection mixer is 2048 wide. The pipeline captures the
 latter. Same dimensions do not imply same representation basis; layer pairs
 are measured and fail closed.
 
-Run synthetic tests with `python -m unittest discover -s tests -v`. These
+Run all gated phases with `python scripts/run_three_phases.py`; see
+`docs/THREE_PHASES.md` for the execution contract. Run synthetic tests with
+`python -m unittest discover -s tests -v`. These
 do not replace full-checkpoint inference or domain benchmark evaluation.
