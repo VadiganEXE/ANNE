@@ -181,6 +181,13 @@ def silu(x):
 
 
 def main():
+    raise RuntimeError(
+        "Legacy transplant path disabled: its input transform is not folded "
+        "into donor gate/up weights and its output fit uses target residual "
+        "inputs rather than target expert outputs. Use anne.functional_alignment "
+        "for validated functional-replacement patches; writer integration is "
+        "not yet complete. See docs/FUNCTIONAL_ALIGNMENT.md."
+    )
     s = DonorStreamer(REPO, ROOT / 'donor_index.json', token=TOKF,
                       cache_dir=ROOT / 'state/donor_hdrs')
     all_patches, all_evid = [], []

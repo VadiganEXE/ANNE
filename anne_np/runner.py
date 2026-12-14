@@ -266,6 +266,23 @@ class Runner:
         return ao @ self.w(pre + 'o_proj.weight').T
 
     # ---------- MoE ----------
+    def expert_output(self, h, L, expert_id):
+        """Unweighted output of one target SwiGLU expert for arbitrary inputs."""
+        h = np.asarray(h, dtype=np.float32)
+        if h.ndim != 2 or h.shape[1] != 2048:
+            raise ValueError(f"expert input must have shape (N,2048), got {h.shape}")
+        if not 0 <= int(expert_id) < self.E:
+            raise IndexError(f"expert id {expert_id} outside 0..{self.E - 1}")
+        pre = P + f'layers.{L}.mlp.experts.{int(expert_id)}.'
+        gate = self.w(pre + 'gate_proj.weight')
+        up = self.w(pre + 'up_proj.weight')
+        down = self.w(pre + 'down_proj.weight')
+        if gate.shape != up.shape or gate.shape[1] != h.shape[1]:
+            raise ValueError(f"invalid expert gate/up shapes: {gate.shape}, {up.shape}")
+        if down.shape != (h.shape[1], gate.shape[0]):
+            raise ValueError(f"invalid expert down shape: {down.shape}")
+        return (silu(h @ gate.T) * (h @ up.T)) @ down.T
+
     def moe(self, h, L):
         pre = P + f'layers.{L}.mlp.'
         seq = h.shape[0]
