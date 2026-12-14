@@ -342,7 +342,7 @@ def capture_donor(seqs, doms, on_layer=None):
                 with np.load(checkpoint, allow_pickle=False) as state:
                     checkpoint_ok = ('ragged' in state.files and 'lens' in state.files
                                      and np.array_equal(state['lens'], np.asarray([len(x) for x in seqs], np.int32))
-                                     and state['ragged'].shape[0] == token_count * 4 * 2048)
+                                     and state['ragged'].shape[0] == token_count)
             except (OSError, ValueError, KeyError):
                 checkpoint_ok = False
         if capture_ok and checkpoint_ok:
@@ -430,16 +430,11 @@ def capture_donor(seqs, doms, on_layer=None):
         expected_indices = np.random.RandomState(SAMPLE_INDEX_SEED).choice(
             X.shape[0], min(SAMPLE_TOKENS, X.shape[0]), replace=False
         )
-        capture_is_current = False
-        if existing.exists():
+        capture_is_current = capture_file_valid(existing, X.shape[0], len(expected_indices))
+        if capture_is_current:
             with np.load(existing, allow_pickle=False) as previous:
-                capture_is_current = (
-                    "sample_indices" in previous.files
-                    and np.array_equal(previous["sample_indices"], expected_indices)
-                )
-                if capture_is_current:
-                    info = dict(N=int(previous["N"]),
-                                mean_ent=float(previous["entropy"].mean()))
+                info = dict(N=int(previous["N"]),
+                            mean_ent=float(previous["entropy"].mean()))
         if not capture_is_current:
             info = _dump_layer(existing, X, h_, lg, dom_of_token, 8,
                                contrib=cap['contribution_l2_sum'],
