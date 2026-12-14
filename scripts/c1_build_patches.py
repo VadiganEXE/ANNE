@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Build patches only for layer pairs that pass the input-space gate."""
+import argparse,json,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
+from anne.config import cfg
+from anne.donor import DonorStreamer
+from anne.functional_alignment import AlignmentConfig,AlignmentRejected
+from anne.transplant import build_layer_slot_patch,save_patch_archive
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--base",default=str(ROOT/"basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated"))
+    ap.add_argument("--donor-repo",default=cfg.donor_repo or "orcarouter/Qwen4-35B-A3B-abliterated")
+    ap.add_argument("--slots-per-layer",type=int,required=True)
+    ap.add_argument("--max-input-error",type=float,default=.25)
+    ap.add_argument("--max-output-error",type=float,default=.35)
+    ap.add_argument("--output",default=str(ROOT/"state/aligned_patches.npz"))
+    a=ap.parse_args()
+    if a.slots_per_layer<1: ap.error("--slots-per-layer must be positive")
+    manifests=[]
+    for side in ("target","donor"):
+        p=ROOT/f"state/capture/{side}/capture_manifest.json"
+        if not p.is_file(): raise SystemExit(f"missing {p}; recapture both models")
+        manifests.append(json.loads(p.read_text()))
+    if manifests[0].get("token_fingerprint")!=manifests[1].get("token_fingerprint"):
+        raise SystemExit("target/donor token fingerprints differ")
+    if manifests[0].get("sample_seed")!=manifests[1].get("sample_seed"):
+        raise SystemExit("target/donor sample seeds differ")
+    matrix=json.loads((ROOT/"state/layer_compat.json").read_text())
+    from anne.layer_selection import select_compatible_pairs
+    accepted,rejected=select_compatible_pairs(matrix,max_input_error=a.max_input_error)
+    (ROOT/"state/transplant_pairs.json").write_text(json.dumps(
+        {"version":2,"accepted":accepted,"rejected":rejected},indent=2))
+    if not accepted:
+        best=sorted((r["e_in"],int(k),r["donor_layer"]) for k,r in rejected.items())[:5]
+        raise SystemExit(f"no compatible layer pair; best (error,target,donor): {best}")
+    slots=json.loads((ROOT/"state/ablation_slots.json").read_text())
+    cfg.load_token()
+    if not cfg.hf_token: raise SystemExit("HF token missing; set HF_TOKEN or create Hf.txt")
+    stream=DonorStreamer(a.donor_repo,ROOT/"donor_index.json",token=cfg.hf_token,
+                         cache_dir=ROOT/"state/donor_hdrs")
+    for shard in stream.shards: stream.shard_header(shard)
+    from anne_np.runner import Runner
+    runner=Runner(a.base)
+    acfg=AlignmentConfig(max_input_error=a.max_input_error,max_output_error=a.max_output_error)
+    patches,evidence,used={ },[],set()
+    for t,pair in sorted(accepted.items(),key=lambda kv:int(kv[0])):
+        for slot in slots[str(t)]["slots"][:a.slots_per_layer]:
+            try:
+                built,ev=build_layer_slot_patch(
+                    target_layer=int(t),target_slot=int(slot),donor_layer=int(pair["donor_layer"]),
+                    target_capture_dir=ROOT/"state/capture/target",
+                    donor_capture_dir=ROOT/"state/capture/donor",target_runner=runner,
+                    donor_streamer=stream,config=acfg,used_donor_experts=used)
+                if set(patches)&set(built): raise RuntimeError("duplicate target expert patch")
+                patches.update(built); evidence.append(ev)
+                print(f"accepted L{t}/E{slot} <- L{pair['donor_layer']}/E{ev['donor_expert']} "
+                      f"(in={ev['alignment']['input_error_heldout']:.4f}, "
+                      f"out={ev['alignment']['expert_output_error_heldout']:.4f})")
+            except AlignmentRejected as exc: print(f"rejected L{t}/E{slot}: {exc}")
+    if not patches: raise SystemExit("all candidates rejected; no archive written")
+    save_patch_archive(a.output,patches,evidence)
+    print(f"saved {len(evidence)} expert patches to {a.output}")
+
+if __name__=="__main__": main()

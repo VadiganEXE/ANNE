@@ -98,3 +98,8 @@ alignment math for functional replacement, but the end-to-end writer and
 whole-model capability gate are not yet integrated. Do not treat the old
 v0.3 patch artifacts or low-regression blend results as evidence of donor
 capability transfer. See `docs/FUNCTIONAL_ALIGNMENT.md`.
+
+
+## Cross-model transplant pipeline
+
+See [docs/PIPELINE.md](docs/PIPELINE.md) for paired capture, input-space layer gating, actual target expert-output alignment, transactional checkpoint writing, and same-runner NLL verification. The pipeline intentionally creates no patches when no layer pair passes the measured compatibility threshold. NLL preservation is not evidence of donor capability transfer.

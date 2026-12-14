@@ -32,7 +32,7 @@ from anne_np.runner import P as BP, rmsnorm
 CAP = ROOT / 'state/capture'
 BASE = ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
 REPO = 'orcarouter/Qwen4-35B-A3B-abliterated'
-TOKF = open('/home/z/my-project/anne_repo/Hf.txt').read().strip()
+from anne.config import cfg\ncfg.load_token()\nTOKF = cfg.hf_token
 SAMPLE_TOKENS = 4096
 
 
@@ -83,17 +83,35 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
     np.savez_compressed(
         npz,
         mu_x=X.mean(0), mu_h=h.mean(0), N=N,
-        Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),
+        Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),\n        sample_indices=idx.astype(np.int32),
         router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
         sel_counts=sel, topk=topk.astype(np.int16),
         dom_of_token=dom_of_token.astype(np.int8))
     return dict(N=N, mean_ent=float(ent.mean()))
 
 
+def _write_capture_manifest(out, seqs, doms):
+    import hashlib
+    digest = hashlib.sha256()
+    for ids in seqs:
+        digest.update(np.asarray(ids, dtype='<i8').tobytes())
+        digest.update(b'\\0')
+    payload = {
+        'token_fingerprint': digest.hexdigest(),
+        'sequence_count': len(seqs),
+        'token_count': int(sum(len(x) for x in seqs)),
+        'domains': sorted(set(doms)),
+        'sample_seed': 11,
+        'sample_count': SAMPLE_TOKENS,
+    }
+    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))
+
+
 def capture_target(seqs, doms, on_layer=None):
     """One pass, per-layer npz. Mirrors BR.Runner.forward exactly."""
     out = CAP / 'target'
     out.mkdir(parents=True, exist_ok=True)
+    _write_capture_manifest(out, seqs, doms)
     r = BR.Runner(str(BASE))
     dom_names = sorted(set(doms))
     dom_of_seq = np.array([dom_names.index(d) for d in doms])
@@ -148,6 +166,9 @@ def capture_donor(seqs, doms, on_layer=None):
     """One pass through the donor with capture at mlp-hc points."""
     out = CAP / 'donor'
     out.mkdir(parents=True, exist_ok=True)
+    _write_capture_manifest(out, seqs, doms)
+    if not TOKF:
+        raise RuntimeError('HF token missing; set HF_TOKEN or create Hf.txt')
     s = DonorStreamer(REPO, ROOT / 'donor_index.json', token=TOKF,
                       cache_dir=ROOT / 'state/donor_hdrs')
     dm = DR.DonorModel(s)
