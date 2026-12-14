@@ -6,6 +6,7 @@ model, and must not be used as proof of functional incompatibility.
 """
 import json
 import time
+import sys
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import numpy as np
 from anne.capture_manifest import capture_file_valid, compatibility_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 CAP = ROOT / "state/capture"
 FIT, HOLD, LAM = 6144, 2048, 1e-4
 TARGET_LAYERS, DONOR_LAYERS = 24, 40
