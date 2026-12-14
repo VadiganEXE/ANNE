@@ -1,0 +1,6 @@
+{
+  "mode": "low_ram",
+  "donor_repo": "nokeepai/Qwen4-35B-A3B-Unbound",
+  "calibration_datasets": ["gsm8k", "humaneval", "arc", "wikitext"],
+  "seed": 42
+}

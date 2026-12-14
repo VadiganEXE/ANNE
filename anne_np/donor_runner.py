@@ -434,6 +434,8 @@ class MoE:
         w = w / w.sum(1, keepdims=True)
         y = np.zeros((x.shape[0], 2048), np.float32)
         contribution_l2_sum = np.zeros(self.wr.shape[0], np.float64)
+        # per-selection weighted output norms, aligned with idx (N, topk)
+        expert_norms = np.zeros((x.shape[0], self.topk), np.float32)
         if self.full_fetch:
             # windowed: fetch W experts at a time, compute, free — peak RAM
             # stays at W*(4.3+2.1)MB regardless of how many experts the
@@ -454,7 +456,9 @@ class MoE:
                     ye = (silu(g_) * u_) @ dn_w.T
                     ye = ye * w[tok, pos][:, None]
                     if capture is not None:
-                        contribution_l2_sum[int(e)] += np.linalg.norm(ye, axis=1).sum()
+                        en = np.linalg.norm(ye, axis=1)
+                        contribution_l2_sum[int(e)] += en.sum()
+                        expert_norms[tok, pos] = en
                     np.add.at(y, tok, ye)
                 del bufs
         else:
@@ -476,6 +480,8 @@ class MoE:
             capture['topk_idx'] = idx
             capture['topk_w'] = w
             capture['contribution_l2_sum'] = contribution_l2_sum
+            capture['router_logits'] = logits
+            capture['expert_norms'] = expert_norms
         return y
 
 

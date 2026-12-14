@@ -33,7 +33,7 @@ from anne.config import cfg
 cfg.load_token()
 CAP = ROOT / 'state/capture'
 BASE = Path(cfg.base_model_path) if cfg.base_model_path else ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
-REPO = cfg.donor_repo or 'orcarouter/Qwen4-35B-A3B-abliterated'
+REPO = cfg.donor_repo or 'nokeepai/Qwen4-35B-A3B-Unbound'
 TOKF = cfg.hf_token
 SAMPLE_TOKENS = 4096
 
@@ -59,8 +59,9 @@ def load_capture_seqs(n_per_domain=16, seed=7):
     return seqs, doms
 
 
-def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
-    """Write one layer's capture file."""
+def _dump_layer(npz, X, h, logits, dom_of_token, topk_n, contrib=None, dom_contrib=None):
+    """Write one layer's capture file (contrib: per-expert weighted output
+    contribution; dom_contrib: the same split by calibration domain)."""
     N = X.shape[0]
     Sxx = np.asarray(X.T @ X, np.float32)
     Sxh = np.asarray(X.T @ h, np.float32)
@@ -82,6 +83,11 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
     # (Xs keeps 4096). Roughly halves per-layer disk on the donor side.
     hkeep = min(2048, keep)
     hidx = idx[:hkeep] if hkeep < keep else idx
+    extra = {}
+    if contrib is not None:
+        extra['contribution_l2_sum'] = np.asarray(contrib, np.float64)
+    if dom_contrib is not None:
+        extra['dom_contribution_l2_sum'] = np.asarray(dom_contrib, np.float64)
     np.savez_compressed(
         npz,
         mu_x=X.mean(0), mu_h=h.mean(0), N=N,
@@ -89,7 +95,7 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
         sample_indices=idx.astype(np.int32),
         router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
         sel_counts=sel, topk=topk.astype(np.int16),
-        dom_of_token=dom_of_token.astype(np.int8))
+        dom_of_token=dom_of_token.astype(np.int8), **extra)
     return dict(N=N, mean_ent=float(ent.mean()))
 
 
@@ -306,6 +312,15 @@ def capture_donor(seqs, doms, on_layer=None):
         cap = {}
         X = np.concatenate([st[0] for st in states])       # (N,2048) MoE input
         m = moe(X, capture=cap)                            # one batched call
+        # discovery stats: weighted per-expert output contribution, split by
+        # calibration domain (donor side only; target capture passes None)
+        en = cap['expert_norms']                           # (N,8) weighted ||y_e||
+        dom_contrib = np.zeros((len(dom_names), 256), np.float64)
+        for d in range(len(dom_names)):
+            msk = dom_of_token == d
+            if msk.any():
+                np.add.at(dom_contrib[d], cap['topk_idx'][msk].reshape(-1),
+                          en[msk].reshape(-1))
         # split outputs back per sequence and write the residual update
         off = 0
         for i in range(len(seqs)):
@@ -336,7 +351,9 @@ def capture_donor(seqs, doms, on_layer=None):
                     info = dict(N=int(previous["N"]),
                                 mean_ent=float(previous["entropy"].mean()))
         if not capture_is_current:
-            info = _dump_layer(existing, X, h_, lg, dom_of_token, 8)
+            info = _dump_layer(existing, X, h_, lg, dom_of_token, 8,
+                               contrib=cap['contribution_l2_sum'],
+                               dom_contrib=dom_contrib)
         per_layer_X[L] = None
         per_layer_h[L] = None
         per_layer_logits[L] = None

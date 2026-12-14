@@ -11,7 +11,7 @@ from anne.transplant import build_layer_slot_patch,save_patch_archive
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--base",default=cfg.base_model_path or str(ROOT/"basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated"))
-    ap.add_argument("--donor-repo",default=cfg.donor_repo or "orcarouter/Qwen4-35B-A3B-abliterated")
+    ap.add_argument("--donor-repo",default=cfg.donor_repo or "nokeepai/Qwen4-35B-A3B-Unbound")
     ap.add_argument("--slots-per-layer",type=int,required=True)
     ap.add_argument("--max-input-error",type=float,default=.25)
     ap.add_argument("--max-output-error",type=float,default=.35)

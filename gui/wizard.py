@@ -182,7 +182,7 @@ class ModelsPage(StepFrame):
         donor_fr = add_card(self, "Donor MoE model (source of the experts)")
         row2 = ttk.Frame(donor_fr, style="Card.TFrame")
         row2.pack(fill="x", pady=6)
-        default_donor = cfg.donor_repo or "orcarouter/Qwen4-35B-A3B-abliterated"
+        default_donor = cfg.donor_repo or "nokeepai/Qwen4-35B-A3B-Unbound"
         self.donor_var = tk.StringVar(value=default_donor)
         ttk.Entry(row2, textvariable=self.donor_var, width=66).pack(side="left", padx=(0, 8))
         ttk.Label(donor_fr, text="Donor index (tensor→shard map)", style="Dim.TLabel").pack(anchor="w")
@@ -1101,7 +1101,7 @@ class ANNEWizard(tk.Tk):
         self.configure(bg=BG)
         self.shared: dict = {
             "base_path": cfg.base_model_path or str(BASEMODELS_DIR / "Qwen3.5-2B-MoE-A1.3B-abliterated"),
-            "donor_repo": cfg.donor_repo or "orcarouter/Qwen4-35B-A3B-abliterated",
+            "donor_repo": cfg.donor_repo or "nokeepai/Qwen4-35B-A3B-Unbound",
             "donor_index": str(ROOT / "donor_index.json"),
         }
         self.jobs: dict = {}
