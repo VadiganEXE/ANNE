@@ -27,6 +27,10 @@ def main():
         raise SystemExit("target/donor token fingerprints differ")
     if manifests[0].get("sample_seed")!=manifests[1].get("sample_seed"):
         raise SystemExit("target/donor sample seeds differ")
+    fingerprint=":".join((manifests[0]["token_fingerprint"],str(manifests[0]["sample_seed"]),str(manifests[0]["sample_count"])))
+    fp_path=ROOT/"state/layer_compat.fingerprint"
+    if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
+        raise SystemExit("layer compatibility matrix is stale; rerun scripts/c1_compat_matrix.py")
     matrix=json.loads((ROOT/"state/layer_compat.json").read_text())
     from anne.layer_selection import select_compatible_pairs
     accepted,rejected=select_compatible_pairs(matrix,max_input_error=a.max_input_error)
