@@ -29,11 +29,11 @@ from anne_np import donor_runner as DR
 from anne_np import runner as BR
 from anne_np.runner import P as BP, rmsnorm
 
-CAP = ROOT / 'state/capture'
-BASE = ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
-REPO = 'orcarouter/Qwen4-35B-A3B-abliterated'
 from anne.config import cfg
 cfg.load_token()
+CAP = ROOT / 'state/capture'
+BASE = Path(cfg.base_model_path) if cfg.base_model_path else ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
+REPO = cfg.donor_repo or 'orcarouter/Qwen4-35B-A3B-abliterated'
 TOKF = cfg.hf_token
 SAMPLE_TOKENS = 4096
 
