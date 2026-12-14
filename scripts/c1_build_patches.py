@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build patches only for layer pairs that pass the input-space gate."""
+"""Build behavior-preserving expert candidates from measured activation pairs.
+
+The raw activation matrix is a diagnostic layer-ranking heuristic, not proof
+that a donor expert function is incompatible. Expert patching still has its
+own held-out functional checks and remains fail-closed.
+"""
 import argparse,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
@@ -7,6 +12,7 @@ from anne.config import cfg
 from anne.donor import DonorStreamer
 from anne.functional_alignment import AlignmentConfig,AlignmentRejected
 from anne.transplant import build_layer_slot_patch,save_patch_archive
+from anne.capture_manifest import compatibility_fingerprint
 
 def main():
     ap=argparse.ArgumentParser()
@@ -40,7 +46,11 @@ def main():
         raise SystemExit("selected target checkpoint differs from the checkpoint used for activation capture")
     if donor_identity!=manifests[1]["model_identity"]:
         raise SystemExit("selected donor/index differs from the donor used for activation capture")
-    fingerprint=":".join((manifests[0]["token_fingerprint"],str(manifests[0]["sample_seed"]),str(manifests[0]["sample_count"]),manifests[0]["model_identity"],manifests[1]["model_identity"]))
+    shared = ("capture_schema_version", "token_fingerprint", "sequence_count",
+              "token_count", "sample_seed", "sample_count", "sample_index_seed")
+    if any(manifests[0].get(k) != manifests[1].get(k) for k in shared):
+        raise SystemExit("target/donor capture manifests are not paired")
+    fingerprint = compatibility_fingerprint(manifests[0], manifests[1], 6144, 2048, 1e-4)
     fp_path=ROOT/"state/layer_compat.fingerprint"
     if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
         raise SystemExit("layer compatibility matrix is stale; rerun scripts/c1_compat_matrix.py")
