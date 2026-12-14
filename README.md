@@ -27,8 +27,14 @@ pip install -r requirements.txt
 python main.py
 ```
 
-For the experimental cross-model pipeline, see [docs/PIPELINE.md](docs/PIPELINE.md).
-The required sequence is:
+For the gated three-phase runner, see [docs/THREE_PHASES.md](docs/THREE_PHASES.md):
+
+```bash
+python scripts/run_three_phases.py
+```
+
+The individual experimental cross-model steps are documented in [docs/PIPELINE.md](docs/PIPELINE.md).
+The underlying sequence is:
 
 ```bash
 python scripts/c1_capture.py target
@@ -52,6 +58,7 @@ will be approved and no checkpoint will be produced.
 - No LoRA, runtime adapters, router replacement, or full-model fine-tuning in
   this closed-form path.
 - Input and output transforms are folded into target-layout SwiGLU weights.
+- Adaptive compression tests effective widths and zero-pads the narrowest passing graft to the target tensor shape.
 - Target router, shared expert, attention, and residual-stream weights remain
   untouched.
 - The safetensors writer validates tensor names/shapes/dtypes and atomically
@@ -73,7 +80,7 @@ archives or blended checkpoints as source material.
 python -m unittest discover -s tests -v
 ```
 
-The synthetic tests validate alignment math, layer-selection gates, and
+The synthetic tests validate alignment math, adaptive compression/padding, layer-selection gates, and
 transactional checkpoint writing. They do not replace full-model integration
 or domain benchmark evaluation.
 

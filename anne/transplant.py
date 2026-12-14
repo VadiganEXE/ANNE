@@ -1,7 +1,8 @@
 """Build fail-closed expert patches from paired target/donor captures."""
 from pathlib import Path
 import numpy as np
-from anne.functional_alignment import AlignmentConfig, AlignmentRejected, build_expert_patch
+from anne.functional_alignment import AlignmentConfig, AlignmentRejected
+from anne.compression_frontier import build_expert_patch_frontier
 
 def _load_npz(path):
     with np.load(path,allow_pickle=False) as z: return {k:z[k] for k in z.files}
@@ -43,7 +44,7 @@ def build_layer_slot_patch(*,target_layer,target_slot,donor_layer,target_capture
     down=donor_streamer.tensor_slice_f32(pre+"down_proj",donor_id)
     if fused.shape!=(1024,2048) or down.shape!=(2048,512):
         raise AlignmentRejected(f"unexpected donor shapes {fused.shape}, {down.shape}")
-    fitted=build_expert_patch(xt,xd,yt,fused[:512],fused[512:],down,config)
+    fitted=build_expert_patch_frontier(xt,xd,yt,fused[:512],fused[512:],down,config)
     used.add((donor_layer,donor_id))
     evidence={"target_layer":int(target_layer),"target_slot":int(target_slot),
               "donor_layer":int(donor_layer),"donor_expert":int(donor_id),
