@@ -295,12 +295,22 @@ def capture_donor(seqs, doms, on_layer=None):
         X = np.concatenate(per_layer_X[L])
         h_ = np.concatenate(per_layer_h[L])
         lg = np.concatenate(per_layer_logits[L])
-        if (out / f'L{L}.npz').exists():
-            # seeded sampling -> byte-identical rewrite; skip to save disk churn
-            d_ = np.load(out / f'L{L}.npz')
-            info = dict(N=int(d_['N']), mean_ent=float(d_['entropy'].mean()))
-        else:
-            info = _dump_layer(out / f'L{L}.npz', X, h_, lg, dom_of_token, 8)
+        existing = out / f'L{L}.npz'
+        expected_indices = np.random.RandomState(11).choice(
+            X.shape[0], min(SAMPLE_TOKENS, X.shape[0]), replace=False
+        )
+        capture_is_current = False
+        if existing.exists():
+            with np.load(existing, allow_pickle=False) as previous:
+                capture_is_current = (
+                    "sample_indices" in previous.files
+                    and np.array_equal(previous["sample_indices"], expected_indices)
+                )
+                if capture_is_current:
+                    info = dict(N=int(previous["N"]),
+                                mean_ent=float(previous["entropy"].mean()))
+        if not capture_is_current:
+            info = _dump_layer(existing, X, h_, lg, dom_of_token, 8)
         per_layer_X[L] = None
         per_layer_h[L] = None
         per_layer_logits[L] = None
