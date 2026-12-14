@@ -29,6 +29,17 @@ def main():
         raise SystemExit("target/donor sample seeds differ")
     if not manifests[0].get("model_identity") or not manifests[1].get("model_identity"):
         raise SystemExit("capture manifests are outdated; rerun scripts/c1_capture.py for both models")
+    base_file=Path(a.base)/"model.safetensors"
+    if not base_file.is_file(): raise SystemExit(f"target checkpoint missing: {base_file}")
+    base_stat=base_file.stat()
+    target_identity=f"{base_file.resolve()}:{base_stat.st_size}:{base_stat.st_mtime_ns}"
+    donor_index=ROOT/"donor_index.json"
+    donor_stat=donor_index.stat()
+    donor_identity=f"{a.donor_repo}:{donor_stat.st_size}:{donor_stat.st_mtime_ns}"
+    if target_identity!=manifests[0]["model_identity"]:
+        raise SystemExit("selected target checkpoint differs from the checkpoint used for activation capture")
+    if donor_identity!=manifests[1]["model_identity"]:
+        raise SystemExit("selected donor/index differs from the donor used for activation capture")
     fingerprint=":".join((manifests[0]["token_fingerprint"],str(manifests[0]["sample_seed"]),str(manifests[0]["sample_count"]),manifests[0]["model_identity"],manifests[1]["model_identity"]))
     fp_path=ROOT/"state/layer_compat.fingerprint"
     if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
@@ -60,6 +71,8 @@ def main():
                     donor_capture_dir=ROOT/"state/capture/donor",target_runner=runner,
                     donor_streamer=stream,config=acfg,used_donor_experts=used)
                 if set(patches)&set(built): raise RuntimeError("duplicate target expert patch")
+                ev["target_model_identity"]=target_identity
+                ev["donor_model_identity"]=donor_identity
                 patches.update(built); evidence.append(ev)
                 print(f"accepted L{t}/E{slot} <- L{pair['donor_layer']}/E{ev['donor_expert']} "
                       f"(in={ev['alignment']['input_error_heldout']:.4f}, "
