@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional
 
@@ -154,8 +155,9 @@ class PleRowFetcher:
         self.ho = np.asarray(head_offsets, np.int64)
         self.n_threads = n_threads
         self._sess = [requests.Session() for _ in range(n_threads)]
-        for sess in self._sess:
-            sess.headers.update({'Authorization': f'Bearer {s.token}'})
+        if s.token:
+            for sess in self._sess:
+                sess.headers.update({'Authorization': f'Bearer {s.token}'})
 
     def needed_rows(self, seqs: List[np.ndarray]):
         """Global row ids (unique, sorted) for all tokens in all seqs.
