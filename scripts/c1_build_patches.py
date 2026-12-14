@@ -54,12 +54,13 @@ def main():
     fp_path=ROOT/"state/layer_compat.fingerprint"
     if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
         raise SystemExit("layer compatibility matrix is stale; rerun scripts/c1_compat_matrix.py")
-    matrix=json.loads((ROOT/"state/layer_compat.json").read_text())
     pair_file = ROOT / "state/transplant_pairs.json"
     if not pair_file.is_file():
         raise SystemExit("missing state/transplant_pairs.json; run scripts/select_pairs.py")
     pair_data = json.loads(pair_file.read_text())
-    if pair_data.get("version") != 3 or pair_data.get("compatibility_proven") is not False:
+    if (pair_data.get("version") != 3
+            or pair_data.get("compatibility_proven") is not False
+            or pair_data.get("fingerprint") != fingerprint):
         raise SystemExit("layer-pair file is stale or uses the old compatibility gate; rerun scripts/select_pairs.py")
     candidates = pair_data.get("candidate_pairs", {})
     if len(candidates) != 24:
