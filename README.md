@@ -1,6 +1,6 @@
 # ANNE — Autonomous Neural Network Extraction
 
-**Extract first. Preserve everything. Evaluate second. Let the user choose what to implant.**
+**Extract, measure, validate, and fail closed. Never publish an unverified transplant.**
 
 ANNE is a MoE expert extraction, compression, and transplantation system that
 never overwrites the original models and never discards rare experts

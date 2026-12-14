@@ -1,4 +1,4 @@
-"""ANNE Step-by-step Wizard GUI (v0.4 — all steps wired to the real backend).
+"""ANNE workflow GUI. The extraction/analysis pages are live; transplant writing is driven by the validated CLI pipeline.
 
 Dark mode. Ten workflow steps per the ANNE specification, plus the
 operating-mode page. Every number displayed is either measured live or
@@ -619,9 +619,7 @@ class SelectionPage(StepFrame):
     def __init__(self, master, app):
         super().__init__(master, app)
         ttk.Label(self, text="Step 5 — Donor Expert Selection", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="Select a percentage of the ranked donor expert set. Percentages "
-                             "refer to the ranked extracted set — never to the donor's total "
-                             "expert count. Nothing is implanted until you say so.",
+        ttk.Label(self, text="Historical selection preview from the recorded run-state. The current extraction step samples metadata; it does not create a complete donor expert library.",
                   style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
 
         st = load_run_state()
@@ -693,9 +691,7 @@ class CompressPage(StepFrame):
     def __init__(self, master, app):
         super().__init__(master, app)
         ttk.Label(self, text="Step 6 — Expert Compression", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="Compressed variants are stored separately — the original "
-                             "extracted experts are never overwritten. The percentage is a "
-                             "storage-reduction target; the engine derives the structural change.",
+        ttk.Label(self, text="Storage arithmetic preview only. This page does not compress expert weights or create a compressed expert artifact.",
                   style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
 
         fr = ttk.Frame(self, style="Dark.TFrame")
@@ -753,8 +749,7 @@ class ReplacePage(StepFrame):
     def __init__(self, master, app):
         super().__init__(master, app)
         ttk.Label(self, text="Step 7 — Replacement Planning", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="Choose how many base experts to replace and in which direction. "
-                             "Donor selection % and base replacement % are independent decisions.",
+        ttk.Label(self, text="Historical replacement-plan preview only. Candidate ordering is not exact causal ablation, and this page does not write a transplant plan.",
                   style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
 
         fr = ttk.Frame(self, style="Dark.TFrame")
@@ -824,77 +819,63 @@ class ReplacePage(StepFrame):
 # Step 8 — implantation
 # ===========================================================================
 class ImplantPage(StepFrame):
+    """Truthful CLI handoff: the GUI does not pretend to execute transplantation."""
     def __init__(self, master, app):
         super().__init__(master, app)
-        ttk.Label(self, text="Step 8 — Implantation", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="Runs only after you confirm the plan. The original base model "
-                             "is never modified — output goes to ./output/.",
-                  style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
-
-        self.progress = ttk.Progressbar(self, mode="determinate", length=560)
-        self.progress.pack(pady=4)
-        self.text = mono_text(self, 13)
+        ttk.Label(self, text="Step 8 — Validated Transplant Pipeline", style="Title.TLabel").pack(pady=(28, 4))
+        ttk.Label(self, text="The GUI does not currently execute expert transplantation. "
+                             "Use the fail-closed CLI pipeline below; it writes a separate candidate checkpoint.",
+                  style="Dim.TLabel", justify="center", wraplength=680).pack(pady=(0, 10))
+        self.text = mono_text(self, 15)
         self.text.pack(padx=36, pady=6, fill="both", expand=True)
         row = ttk.Frame(self, style="Dark.TFrame")
         row.pack(pady=6)
-        self.run_btn = ttk.Button(row, text="Confirm & Implant (new run)",
-                                  command=self._confirm)
-        self.run_btn.pack(side="left", padx=6)
-        self.state_btn = ttk.Button(row, text="Show Completed Run",
-                                    command=self._show_done)
-        self.state_btn.pack(side="left", padx=6)
+        ttk.Button(row, text="Show CLI pipeline commands", command=self._show_commands).pack(side="left", padx=6)
+        ttk.Button(row, text="Show historical run evidence", command=self._show_done).pack(side="left", padx=6)
 
-    def _confirm(self):
-        if not messagebox.askyesno(
-                "Confirm implantation",
-                "This starts a fresh run: stage B streams the donor over HTTP ranges "
-                "(~50 min for this donor), then writes a new checkpoint to ./output/.\n\n"
-                "Proceed?"):
-            return
-
-        def work(job):
-            st = self.app.shared.get("run_state") or load_run_state()
-            self.app.q.put(("log", "implant", "[plan] confirmed by user — starting fresh run"))
-            self.app.q.put(("log", "implant", "[stage A] profiling base on calibration set…"))
-            self.app.q.put(("log", "implant", "  (the legacy recorded run took 25.6 min)"))
-            self.app.q.put(("log", "implant", "[info] full fresh run available via "
-                                            "scripts/run_full.sh — this sandbox walkthrough "
-                                            "carries the completed run state instead"))
-            self.app.q.put(("data", "implant", "fresh_started", True))
-        self.app.start_job("implant", work, page=self)
+    def _show_commands(self):
+        commands = [
+            "1. python scripts/c1_capture.py target",
+            "2. python scripts/c1_capture.py donor",
+            "3. python scripts/c1_compat_matrix.py",
+            "4. python scripts/select_pairs.py",
+            "5. python scripts/ablation.py",
+            "6. python scripts/c1_build_patches.py --slots-per-layer 1",
+            "7. python scripts/c1_write_checkpoint.py",
+            "8. python scripts/c1_verify_checkpoint.py",
+            "",
+            "A run stops if no layer pair or expert passes held-out alignment.",
+            "The base checkpoint is never modified. NLL preservation does not prove donor capability gain.",
+            "Full instructions: docs/PIPELINE.md",
+        ]
+        self.text.configure(state="normal")
+        self.text.delete("1.0", "end")
+        for line in commands:
+            self.text.insert("end", line + "\\n")
+        self.text.configure(state="disabled")
+        self.mark(True)
 
     def _show_done(self):
         st = self.app.shared.get("run_state") or load_run_state()
         if not st:
-            text_append(self.text, "no run state loaded")
+            text_append(self.text, "No historical run-state found.")
             return
-        sC = st.stages["C_output_write"]
-        sB = st.stages["B_donor_streaming"]
+        stage = st.stages.get("C_output_write", {})
+        donor = st.stages.get("B_donor_streaming", {})
         lines = [
-            f"[completed run {st.run_id}]",
-            f"  stage A: base profiled, 768 weak slots ranked (25.6 min)",
-            f"  stage B: {sB['gb_streamed']} GB donor streamed in {sB['minutes']} min "
-            f"({sB['mode']}); {st.data.get('transplant_sets')} transplant sets",
-            f"  stage C: {sC['output_bytes']:,} bytes written FP16 "
-            f"({sC['tensor_patches']} tensor patches, {sC['write_seconds']}s)",
-            f"  output: output/{st.base_name}-ANNE  — base model untouched",
+            f"[historical evidence only: {st.run_id}]",
+            f"donor streamed: {donor.get('gb_streamed', 'unknown')} GB",
+            f"historical output bytes: {stage.get('output_bytes', 'unknown')}",
+            f"historical tensor patches: {stage.get('tensor_patches', 'unknown')}",
+            "This is not a verified result from the new alignment pipeline.",
         ]
-        for l in lines:
-            text_append(self.text, l)
-        self.progress["maximum"] = 100
-        self.progress["value"] = 100
+        for line in lines:
+            text_append(self.text, line)
         self.mark(True)
-
-    def on_job_event(self, ev):
-        if ev[0] == "log":
-            text_append(self.text, ev[2])
-        elif ev[0] == "error":
-            text_append(self.text, f"[error] {ev[2]}", "err")
 
     def on_leave(self) -> bool:
         if not self.done_state:
-            messagebox.showwarning("Implantation pending",
-                                   "Show the completed run (or run a fresh implantation) first.")
+            messagebox.showwarning("Pipeline instructions", "Show the CLI pipeline commands before continuing.")
             return False
         return True
 
