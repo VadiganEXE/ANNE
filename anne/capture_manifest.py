@@ -24,6 +24,7 @@ def capture_identity(manifest: dict) -> tuple:
         manifest.get("token_fingerprint"),
         manifest.get("sequence_count"),
         manifest.get("token_count"),
+        tuple(sorted(manifest.get("domains", []))),
         manifest.get("sample_seed"),
         manifest.get("sample_count"),
         manifest.get("sample_index_seed"),
