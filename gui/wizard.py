@@ -405,6 +405,7 @@ class ExtractPage(StepFrame):
             self.state_btn.configure(text=f"Load Completed Run State ({st.run_id})")
 
     def _start(self):
+        self.app.shared["stream_discovery_done"] = False
         self.start_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
         text_append(self.text, "[start] shard-header streaming begins — this reads REAL "
