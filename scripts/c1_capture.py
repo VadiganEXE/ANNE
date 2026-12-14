@@ -186,7 +186,7 @@ def capture_target(seqs, doms, on_layer=None):
                 valid_state = False
             if valid_state:
                 start = L
-    if start >= 0 and not all(_npz_ok(out / f'L{L}.npz") for L in range(start + 1)):
+    if start >= 0 and not all(_npz_ok(out / f'L{L}.npz') for L in range(start + 1)):
         start = -1
         for old_ckpt in ck.glob('emb_*.npz'):
             old_ckpt.unlink()
