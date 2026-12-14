@@ -734,8 +734,7 @@ class CompressPage(StepFrame):
         w.insert("end", "-" * 78 + "\n")
         w.insert("end", f" measured (run {st.run_id}): width {d_int} -> {b_int}, "
                         f"{bpe_base:,} B/expert, reduction {summ['reduction_pct']}%\n")
-        w.insert("end", " method: Wanda activation-aware channel scoring + float64 ridge "
-                        "projection + residual stream alignment (A_in/A_out)\n")
+        w.insert("end", " note: this is a width/storage estimate only; no compression is executed here.\\n")
         w.configure(state="disabled")
         self.mark(True)
 
