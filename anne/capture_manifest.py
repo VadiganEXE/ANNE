@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -72,5 +73,5 @@ def capture_file_valid(path: str | Path, token_count: int, sample_count: int,
             if data["entropy"].shape[0] != token_count:
                 return False
         return True
-    except (OSError, ValueError, KeyError, EOFError):
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
         return False
