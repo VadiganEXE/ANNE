@@ -55,13 +55,15 @@ def main():
     if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
         raise SystemExit("layer compatibility matrix is stale; rerun scripts/c1_compat_matrix.py")
     matrix=json.loads((ROOT/"state/layer_compat.json").read_text())
-    from anne.layer_selection import select_compatible_pairs
-    accepted,rejected=select_compatible_pairs(matrix,max_input_error=a.max_input_error)
-    (ROOT/"state/transplant_pairs.json").write_text(json.dumps(
-        {"version":2,"accepted":accepted,"rejected":rejected},indent=2))
-    if not accepted:
-        best=sorted((r["e_in"],int(k),r["donor_layer"]) for k,r in rejected.items())[:5]
-        raise SystemExit(f"no compatible layer pair; best (error,target,donor): {best}")
+    pair_file = ROOT / "state/transplant_pairs.json"
+    if not pair_file.is_file():
+        raise SystemExit("missing state/transplant_pairs.json; run scripts/select_pairs.py")
+    pair_data = json.loads(pair_file.read_text())
+    if pair_data.get("version") != 3 or pair_data.get("compatibility_proven") is not False:
+        raise SystemExit("layer-pair file is stale or uses the old compatibility gate; rerun scripts/select_pairs.py")
+    candidates = pair_data.get("candidate_pairs", {})
+    if len(candidates) != 24:
+        raise SystemExit(f"expected 24 ranked target-layer candidates, found {len(candidates)}")
     slots=json.loads((ROOT/"state/ablation_slots.json").read_text())
     cfg.load_token()
     if not cfg.hf_token: raise SystemExit("HF token missing; set HF_TOKEN or create Hf.txt")
@@ -72,7 +74,7 @@ def main():
     runner=Runner(a.base)
     acfg=AlignmentConfig(max_input_error=a.max_input_error,max_output_error=a.max_output_error)
     patches,evidence,used={ },[],set()
-    for t,pair in sorted(accepted.items(),key=lambda kv:int(kv[0])):
+    for t,pair in sorted(candidates.items(),key=lambda kv:int(kv[0])):
         for slot in slots[str(t)]["slots"][:a.slots_per_layer]:
             try:
                 built,ev=build_layer_slot_patch(
