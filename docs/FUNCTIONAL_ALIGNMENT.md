@@ -45,9 +45,29 @@ After installation, donor-specific STEM/reasoning/coding capability must be
 measured on held-out tasks and compared with the unmodified base model.
 A low NLL regression alone is not a capability-transfer result.
 
-## Why the old transplant script is blocked
+## Pipeline integration and current gate
 
-`anne/compress.py` is fail-closed until it is refactored to consume the new
-patch API, validate actual target expert outputs, and pass the complete
-checkpoint writer/evaluator integration. Do not use the legacy v0.3 patch
-artifacts as if they were functionally aligned.
+The corrected patch builder is now wired through:
+
+- `scripts/c1_capture.py`: captures token-aligned target/donor MoE inputs,
+  deterministic sample indices, and per-side capture/model fingerprints.
+- `scripts/c1_compat_matrix.py` and `anne/layer_selection.py`: select only
+  layers whose held-out target-to-donor input mapping error passes the gate.
+  The old `e_out` residual-space fit is not used for layer selection.
+- `scripts/c1_build_patches.py`: evaluates the actual target expert output
+  on the routed target inputs, fetches a candidate donor expert, fits the
+  folded transform, and rejects failed candidates.
+- `scripts/c1_write_checkpoint.py` + `anne/checkpoint.py`: writes a new
+  candidate safetensors file transactionally and copies model metadata.
+- `scripts/c1_verify_checkpoint.py`: compares candidate and base NLL using
+  the same evaluator and held-out sequence set.
+
+`anne/compress.py` remains fail-closed; it is not the entry point for this
+pipeline. Do not use legacy v0.3/v0.4 patch archives or blended checkpoints.
+
+**Current Qwen3.5-2B/Qwen4-35B evidence still fails the layer gate:** the
+previously measured minimum input-space error was about 1.60, versus the
+default acceptance threshold of 0.25. The new pipeline will therefore reject
+all layer pairs until new measurements demonstrate a substantially better
+mapping. No candidate checkpoint has been generated or validated from the
+real models by this change set.
