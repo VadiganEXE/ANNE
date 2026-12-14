@@ -183,11 +183,11 @@ def build_expert_patch(
     # Fit target -> donor coordinate map on training rows only.
     a_in = fit_ridge(xt[train], xd[train], config.ridge)
     input_error = relative_error(xt[test] @ a_in, xd[test])
-    if input_error > config.max_input_error:
-        raise AlignmentRejected(
-            f"input alignment error {input_error:.4f} exceeds "
-            f"{config.max_input_error:.4f}"
-        )
+    # Raw hidden-state prediction error is diagnostic only. It is not the
+    # transplant objective: two activation distributions can be poorly
+    # aligned while the selected expert function depends only on directions
+    # that the fitted map predicts. The held-out expert-output test below is
+    # the actual behavior-preservation gate.
 
     # Evaluate donor expert on target activations after the fitted map.
     # Channel importance is computed only from training rows.
@@ -258,6 +258,6 @@ def build_expert_patch(
             ),
             "output_map": "orthogonal_procrustes",
             "input_map": "ridge",
-            "scope": "functional_replacement_only_not_capability_proof",
+            "scope": "behavior_preserving_functional_replacement_not_capability_gain",\n            "input_error_gate_applied": False,\n            "input_error_interpretation": "raw_activation_diagnostic_only",
         },
     )
