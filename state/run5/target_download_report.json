@@ -1,0 +1,64 @@
+{
+  "repo": "luvette/Qwen3.5-2B-MoE-A1.3B-abliterated",
+  "files": {
+    ".gitattributes": {
+      "size": 1570,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "README.md": {
+      "size": 3344,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "abliteration.json": {
+      "size": 239,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "chat_template.jinja": {
+      "size": 7755,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "config.json": {
+      "size": 1735,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "generation_config.json": {
+      "size": 179,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "tokenizer.json": {
+      "size": 19989339,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "tokenizer_config.json": {
+      "size": 1149,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "size_ok": true
+    },
+    "model.safetensors": {
+      "size": 3776699672,
+      "lfs_sha256": null,
+      "status": "downloaded",
+      "seconds": 62.0,
+      "parallel_mb_s": 60.9,
+      "size_ok": true
+    }
+  },
+  "started": "2026-12-14T03:38:34+0000",
+  "verified": true,
+  "finished": "2026-12-14T03:39:42+0000"
+}

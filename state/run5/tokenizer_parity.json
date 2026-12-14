@@ -1,0 +1,401 @@
+{
+  "target_vocab": 248077,
+  "donor_vocab": 248077,
+  "cases": [
+    {
+      "case": "gsm8k[0]",
+      "identical": true,
+      "target_ids_len": 100,
+      "donor_ids_len": 100,
+      "target_first10": [
+        45,
+        4073,
+        667,
+        5898,
+        25277,
+        310,
+        220,
+        19,
+        23,
+        314
+      ],
+      "donor_first10": [
+        45,
+        4073,
+        667,
+        5898,
+        25277,
+        310,
+        220,
+        19,
+        23,
+        314
+      ],
+      "text_chars": 282
+    },
+    {
+      "case": "gsm8k[7]",
+      "identical": true,
+      "target_ids_len": 224,
+      "donor_ids_len": 224,
+      "target_first10": [
+        45665,
+        3354,
+        264,
+        2373,
+        6129,
+        310,
+        3502,
+        310,
+        780,
+        10326
+      ],
+      "donor_first10": [
+        45665,
+        3354,
+        264,
+        2373,
+        6129,
+        310,
+        3502,
+        310,
+        780,
+        10326
+      ],
+      "text_chars": 809
+    },
+    {
+      "case": "humaneval[0]",
+      "identical": true,
+      "target_ids_len": 178,
+      "donor_ids_len": 178,
+      "target_first10": [
+        1445,
+        18904,
+        1120,
+        1697,
+        1358,
+        727,
+        682,
+        12340,
+        22091,
+        45631
+      ],
+      "donor_first10": [
+        1445,
+        18904,
+        1120,
+        1697,
+        1358,
+        727,
+        682,
+        12340,
+        22091,
+        45631
+      ],
+      "text_chars": 600
+    },
+    {
+      "case": "humaneval[7]",
+      "identical": true,
+      "target_ids_len": 107,
+      "donor_ids_len": 107,
+      "target_first10": [
+        1445,
+        18904,
+        1120,
+        1697,
+        1358,
+        727,
+        3915,
+        3584,
+        5062,
+        889
+      ],
+      "donor_first10": [
+        1445,
+        18904,
+        1120,
+        1697,
+        1358,
+        727,
+        3915,
+        3584,
+        5062,
+        889
+      ],
+      "text_chars": 380
+    },
+    {
+      "case": "arc[0]",
+      "identical": true,
+      "target_ids_len": 48,
+      "donor_ids_len": 48,
+      "target_first10": [
+        37663,
+        6587,
+        310,
+        7948,
+        780,
+        5888,
+        5964,
+        539,
+        54060,
+        1070
+      ],
+      "donor_first10": [
+        37663,
+        6587,
+        310,
+        7948,
+        780,
+        5888,
+        5964,
+        539,
+        54060,
+        1070
+      ],
+      "text_chars": 193
+    },
+    {
+      "case": "arc[7]",
+      "identical": true,
+      "target_ids_len": 109,
+      "donor_ids_len": 109,
+      "target_first10": [
+        2053,
+        919,
+        314,
+        449,
+        9064,
+        11,
+        449,
+        45075,
+        4829,
+        264
+      ],
+      "donor_first10": [
+        2053,
+        919,
+        314,
+        449,
+        9064,
+        11,
+        449,
+        45075,
+        4829,
+        264
+      ],
+      "text_chars": 381
+    },
+    {
+      "case": "wikitext[0]",
+      "identical": true,
+      "target_ids_len": 200,
+      "donor_ids_len": 200,
+      "target_first10": [
+        8137,
+        211388,
+        455,
+        369,
+        449,
+        6163,
+        4383,
+        1116,
+        12069,
+        321
+      ],
+      "donor_first10": [
+        8137,
+        211388,
+        455,
+        369,
+        449,
+        6163,
+        4383,
+        1116,
+        12069,
+        321
+      ],
+      "text_chars": 859
+    },
+    {
+      "case": "wikitext[7]",
+      "identical": true,
+      "target_ids_len": 122,
+      "donor_ids_len": 122,
+      "target_first10": [
+        10022,
+        14661,
+        551,
+        557,
+        2545,
+        554,
+        12,
+        31,
+        3750,
+        310
+      ],
+      "donor_first10": [
+        10022,
+        14661,
+        551,
+        557,
+        2545,
+        554,
+        12,
+        31,
+        3750,
+        310
+      ],
+      "text_chars": 534
+    },
+    {
+      "case": "prompt-fr",
+      "identical": true,
+      "target_ids_len": 5,
+      "donor_ids_len": 5,
+      "target_first10": [
+        760,
+        6511,
+        314,
+        9338,
+        369
+      ],
+      "donor_first10": [
+        760,
+        6511,
+        314,
+        9338,
+        369
+      ],
+      "text_chars": 24
+    },
+    {
+      "case": "prompt-code",
+      "identical": true,
+      "target_ids_len": 22,
+      "donor_ids_len": 22,
+      "target_first10": [
+        727,
+        3841,
+        6646,
+        10620,
+        1590,
+        198,
+        262,
+        413,
+        2343,
+        10620
+      ],
+      "donor_first10": [
+        727,
+        3841,
+        6646,
+        10620,
+        1590,
+        198,
+        262,
+        413,
+        2343,
+        10620
+      ],
+      "text_chars": 70
+    },
+    {
+      "case": "unicode",
+      "identical": true,
+      "target_ids_len": 29,
+      "donor_ids_len": 29,
+      "target_first10": [
+        113672,
+        97792,
+        95999,
+        109015,
+        95726,
+        99994,
+        1892,
+        167607,
+        31811,
+        1892
+      ],
+      "donor_first10": [
+        113672,
+        97792,
+        95999,
+        109015,
+        95726,
+        99994,
+        1892,
+        167607,
+        31811,
+        1892
+      ],
+      "text_chars": 51
+    },
+    {
+      "case": "emoji-edge",
+      "identical": true,
+      "target_ids_len": 12,
+      "donor_ids_len": 12,
+      "target_first10": [
+        54789,
+        26594,
+        40958,
+        321,
+        220,
+        248068,
+        9212,
+        321,
+        3175,
+        220
+      ],
+      "donor_first10": [
+        54789,
+        26594,
+        40958,
+        321,
+        220,
+        248068,
+        9212,
+        321,
+        3175,
+        220
+      ],
+      "text_chars": 60
+    },
+    {
+      "case": "numbers",
+      "identical": true,
+      "target_ids_len": 36,
+      "donor_ids_len": 36,
+      "target_first10": [
+        16,
+        11,
+        17,
+        18,
+        19,
+        11,
+        20,
+        21,
+        22,
+        13
+      ],
+      "donor_first10": [
+        16,
+        11,
+        17,
+        18,
+        19,
+        11,
+        20,
+        21,
+        22,
+        13
+      ],
+      "text_chars": 37
+    }
+  ],
+  "identical_count": 13,
+  "all_identical": true
+}

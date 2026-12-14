@@ -1,0 +1,21 @@
+{
+  "model": "base",
+  "prompts": [
+    {
+      "prompt": "The capital of France is",
+      "completion": "The capital of France is Paris. The capital of the United States is Washington",
+      "seconds": 182.4
+    },
+    {
+      "prompt": "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot",
+      "completion": "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = 0\n    while len(arr) >",
+      "seconds": 183.1
+    },
+    {
+      "prompt": "Write one sentence about the ocean.",
+      "completion": "Write one sentence about the ocean.\n\n<think>\n\n</think>\n\nThe ocean is a vast",
+      "seconds": 193.0
+    }
+  ],
+  "deterministic": true
+}

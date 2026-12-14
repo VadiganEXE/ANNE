@@ -1,0 +1,26 @@
+{
+  "dom:arc": {
+    "n": 8,
+    "mean_nll": 2.09231
+  },
+  "dom:gsm8k": {
+    "n": 8,
+    "mean_nll": 1.164509
+  },
+  "dom:humaneval": {
+    "n": 8,
+    "mean_nll": 1.357829
+  },
+  "dom:wikitext": {
+    "n": 8,
+    "mean_nll": 3.226325
+  },
+  "eval48": {
+    "n": 48,
+    "mean_nll": 1.236852,
+    "set_sha256": "4be52876c3d4bbbaa61a11d51d144cb87814b2a4f050149f58f6bb8fa484c517"
+  },
+  "model_sha256": "bb167bbb2ff4e180c64448f2b71d44fc4f0f8916de745d5e6f9cb01c931d3fa6",
+  "runner": "anne_np.runner numpy fp32; BF16 weights widened then F16-rounded at read (identical for base and candidate)",
+  "gate": "candidate mean NLL <= base + 0.01 on eval48 (scripts/c1_verify_checkpoint.py)"
+}
