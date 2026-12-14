@@ -16,7 +16,7 @@ The donor's PLE table is not downloaded. Only n-gram rows needed by the current 
 
 ## Important limits
 
-- The default GUI pass uses 8 sequences per available dataset and 256 tokens per sequence. Increase samples_per_dataset and max_tokens in the run_stream_discovery call for a larger profile.
+- The default GUI pass uses 8 sequences per available dataset, 256 tokens per sequence, and at most 32 candidates per layer. Increase samples_per_dataset and max_tokens in the run_stream_discovery call for a larger profile. At 32 candidates per layer, the expert payload ceiling is approximately 8.1 GB for this donor's 6.3 MB expert layout.
 - Candidate selection is provisional. Router frequency and routing weight are discovery signals, not proof of causal task value.
 - Candidates must still pass target/donor representation alignment, held-out reconstruction, compression-frontier tests, and model-level evaluation before transplantation.
 - The runner executes the donor's full architecture, including PLE and hyperconnections. It is CPU/IO intensive and intended for the user's laptop, not the constrained ChatGPT execution container.
