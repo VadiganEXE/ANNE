@@ -20,6 +20,9 @@ class CompressionFrontierTests(unittest.TestCase):
         self.g = rng.normal(scale=0.2, size=(self.i, self.h))
         self.u = rng.normal(scale=0.2, size=(self.i, self.h))
         self.d = rng.normal(scale=0.15, size=(self.h, self.i))
+        self.g[8:] = 0
+        self.u[8:] = 0
+        self.d[:, 8:] = 0
         act = silu(self.xd @ self.g.T) * (self.xd @ self.u.T)
         self.y = act @ self.d.T
 
@@ -27,14 +30,15 @@ class CompressionFrontierTests(unittest.TestCase):
         patch = build_expert_patch_frontier(
             self.xt, self.xd, self.y, self.g, self.u, self.d,
             AlignmentConfig(
-                ridge=1e-10, keep_channels=8, min_train_rows=64,
+                ridge=1e-10, keep_channels=10, min_train_rows=64,
                 max_input_error=1e-5, max_output_error=1e-5,
             ),
-            widths=[4, 6, 8],
+            widths=[4, 8, 10],
         )
-        self.assertEqual(patch.gate.shape, (8, self.h))
-        self.assertEqual(patch.up.shape, (8, self.h))
-        self.assertEqual(patch.down.shape, (self.h, 8))
+        self.assertEqual(patch.gate.shape, (10, self.h))
+        self.assertEqual(patch.up.shape, (10, self.h))
+        self.assertEqual(patch.down.shape, (self.h, 10))
+        self.assertEqual(patch.report["effective_width"], 8)
         k = patch.report["effective_width"]
         self.assertTrue(np.all(patch.gate[k:] == 0))
         self.assertTrue(np.all(patch.up[k:] == 0))
@@ -47,7 +51,7 @@ class CompressionFrontierTests(unittest.TestCase):
             build_expert_patch_frontier(
                 self.xt, bad, self.y, self.g, self.u, self.d,
                 AlignmentConfig(
-                    keep_channels=8, min_train_rows=64,
+                    keep_channels=10, min_train_rows=64,
                     max_input_error=1e-5, max_output_error=1e-5,
                 ),
                 widths=[4, 8],
