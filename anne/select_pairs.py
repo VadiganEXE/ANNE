@@ -32,6 +32,7 @@ def main():
         "candidate_pairs": candidates,
         "selection_metric": "diagnostic_raw_activation_error_only",
         "compatibility_proven": False,
+        "fingerprint": fingerprint,
     }, indent=2))
     print(f"ranked donor-layer candidates for {len(candidates)}/24 target layers")
     for t, pair in sorted(candidates.items(), key=lambda item: int(item[0])):
