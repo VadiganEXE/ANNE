@@ -485,6 +485,9 @@ class ExtractPage(StepFrame):
         job = self.app.jobs.get("extract")
         if job:
             job.cancel_flag.set()
+            ex = self.app.shared.get("extract_job")
+            if ex:
+                ex.cancel = True
             text_append(self.text, "[user] cancellation requested — finishing current "
                                    "request, manifest stays consistent…")
         self.cancel_btn.configure(state="disabled")
