@@ -28,10 +28,15 @@ class StreamingDiscoveryTests(unittest.TestCase):
         weights = np.zeros(256, dtype=np.float64)
         counts[0:3] = [100, 90, 1]
         weights[0:3] = [10.0, 9.0, 0.01]
-        domain = {"math": {"routing_weight_sum": np.zeros(256, dtype=np.float64)}}
-        domain["math"]["routing_weight_sum"][3] = 100.0
+        contribution = np.zeros(256, dtype=np.float64)
+        contribution[0] = 100.0
+        domain = {"math": {
+            "routing_weight_sum": np.zeros(256, dtype=np.float64),
+            "contribution_l2_sum": np.zeros(256, dtype=np.float64),
+        }}
+        domain["math"]["contribution_l2_sum"][3] = 100.0
         counts[3] = 1
-        selected = select_candidates(counts, weights, domain, keep_per_layer=2)
+        selected = select_candidates(counts, weights, contribution, domain, keep_per_layer=2)
         self.assertIn(0, selected)
         self.assertIn(3, selected)
         self.assertLessEqual(len(selected), 2)
