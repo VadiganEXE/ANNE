@@ -734,7 +734,7 @@ class CompressPage(StepFrame):
         w.insert("end", "-" * 78 + "\n")
         w.insert("end", f" measured (run {st.run_id}): width {d_int} -> {b_int}, "
                         f"{bpe_base:,} B/expert, reduction {summ['reduction_pct']}%\n")
-        w.insert("end", " note: this is a width/storage estimate only; no compression is executed here.\\n")
+        w.insert("end", " note: this is a width/storage estimate only; no compression is executed here.\n")
         w.configure(state="disabled")
         self.mark(True)
 
@@ -848,7 +848,7 @@ class ImplantPage(StepFrame):
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
         for line in commands:
-            self.text.insert("end", line + "\\n")
+            self.text.insert("end", line + "\n")
         self.text.configure(state="disabled")
         self.mark(True)
 
