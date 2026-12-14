@@ -98,7 +98,7 @@ def _write_capture_manifest(out, seqs, doms, model_identity):
     digest = hashlib.sha256()
     for ids in seqs:
         digest.update(np.asarray(ids, dtype='<i8').tobytes())
-        digest.update(b'\\0')
+        digest.update(b"\\0")
     payload = {
         'token_fingerprint': digest.hexdigest(),
         'sequence_count': len(seqs),
@@ -106,15 +106,22 @@ def _write_capture_manifest(out, seqs, doms, model_identity):
         'domains': sorted(set(doms)),
         'sample_seed': 11,
         'sample_count': SAMPLE_TOKENS,
+        'model_identity': model_identity,
     }
-    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))\n    return payload
+    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))
+    return payload
 
 
 def capture_target(seqs, doms, on_layer=None):
     """One pass, per-layer npz. Mirrors BR.Runner.forward exactly."""
     out = CAP / 'target'
     out.mkdir(parents=True, exist_ok=True)
-    _write_capture_manifest(out, seqs, doms)
+    base_file = BASE / 'model.safetensors'
+    base_stat = base_file.stat()
+    _write_capture_manifest(
+        out, seqs, doms,
+        f"{base_file.resolve()}:{base_stat.st_size}:{base_stat.st_mtime_ns}"
+    )
     r = BR.Runner(str(BASE))
     dom_names = sorted(set(doms))
     dom_of_seq = np.array([dom_names.index(d) for d in doms])
@@ -170,18 +177,18 @@ def capture_donor(seqs, doms, on_layer=None):
     out = CAP / 'donor'
     out.mkdir(parents=True, exist_ok=True)
     manifest_path = out / 'capture_manifest.json'
-    old_fingerprint = None
+    old_manifest = {}
     if manifest_path.exists():
         try:
-            old_fingerprint = json.loads(manifest_path.read_text()).get('token_fingerprint')
+            old_manifest = json.loads(manifest_path.read_text())
         except (OSError, json.JSONDecodeError):
-            old_fingerprint = None
+            old_manifest = {}
     index_stat = (ROOT / 'donor_index.json').stat()
     new_manifest = _write_capture_manifest(
         out, seqs, doms,
         f"{REPO}:{index_stat.st_size}:{index_stat.st_mtime_ns}"
     )
-    if old_fingerprint != new_manifest['token_fingerprint']:
+    if (old_manifest.get('token_fingerprint') != new_manifest['token_fingerprint']\n            or old_manifest.get('model_identity') != new_manifest['model_identity']):
         ck_dir = CAP / 'donor_ckpt'
         if ck_dir.exists():
             for old_ckpt in ck_dir.glob('H_*.npz'):
