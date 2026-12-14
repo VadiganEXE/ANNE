@@ -471,6 +471,7 @@ class ExtractPage(StepFrame):
                 repo_id=self.app.shared["donor_repo"],
                 index_path=self.app.shared["donor_index"],
                 token=cfg.hf_token,
+                tokenizer_path=Path(self.app.shared["base_path"]) / "tokenizer.json",
                 output_dir=EXPERTS_DIR / "streamed_candidates",
                 samples_per_dataset=8,
                 max_tokens=256,
