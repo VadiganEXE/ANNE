@@ -10,6 +10,19 @@ OUT=ROOT/"state/transplant_pairs.json"
 def main():
     results=json.loads(DUMP.read_text())
     if len(results)!=960: raise SystemExit(f"need 960 layer pairs, found {len(results)}")
+    manifests=[]
+    for side in ("target","donor"):
+        p=ROOT/f"state/capture/{side}/capture_manifest.json"
+        if not p.is_file(): raise SystemExit(f"missing capture manifest: {p}")
+        manifests.append(json.loads(p.read_text()))
+    if any(not m.get("model_identity") for m in manifests):
+        raise SystemExit("capture manifests are outdated; recapture both models")
+    fingerprint=":".join((manifests[0]["token_fingerprint"],str(manifests[0]["sample_seed"]),
+                          str(manifests[0]["sample_count"]),manifests[0]["model_identity"],
+                          manifests[1]["model_identity"]))
+    fp=ROOT/"state/layer_compat.fingerprint"
+    if not fp.is_file() or fp.read_text().strip()!=fingerprint:
+        raise SystemExit("layer matrix is stale; rerun scripts/c1_compat_matrix.py")
     accepted,rejected=select_compatible_pairs(results,max_input_error=.25)
     OUT.write_text(json.dumps({"version":2,"accepted":accepted,"rejected":rejected,
                                "selection_metric":"heldout_target_to_donor_input_error"},indent=2))
