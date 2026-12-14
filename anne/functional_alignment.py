@@ -258,6 +258,8 @@ def build_expert_patch(
             ),
             "output_map": "orthogonal_procrustes",
             "input_map": "ridge",
-            "scope": "behavior_preserving_functional_replacement_not_capability_gain",\n            "input_error_gate_applied": False,\n            "input_error_interpretation": "raw_activation_diagnostic_only",
+            "scope": "behavior_preserving_functional_replacement_not_capability_gain",
+            "input_error_gate_applied": False,
+            "input_error_interpretation": "raw_activation_diagnostic_only",
         },
     )
