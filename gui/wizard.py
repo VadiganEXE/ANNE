@@ -475,7 +475,7 @@ class ExtractPage(StepFrame):
                 output_dir=EXPERTS_DIR / "streamed_candidates",
                 samples_per_dataset=8,
                 max_tokens=256,
-                keep_per_layer=64,
+                keep_per_layer=32,
                 on_progress=discovery_event,
                 is_cancelled=job.cancel_flag.is_set,
             )
