@@ -547,8 +547,14 @@ class DonorModel:
                 x = hyper_in + (inj[:, :, None] * a[:, None, :]).reshape(T, 8192)
                 # mlp hyper-connection
                 mixed2, hyper_in2, inj2 = moe_hc(x)
-                cap = capture_per_layer[L] if capture_per_layer else None
+                cap = {} if capture_per_layer is not None else None
                 m = moe(mixed2, capture=cap)
+                if cap is not None:
+                    dst = capture_per_layer[L]
+                    idx = cap["topk_idx"].reshape(-1)
+                    weights = cap["topk_w"].reshape(-1)
+                    dst["selection_count"] += np.bincount(idx, minlength=256)
+                    np.add.at(dst["routing_weight_sum"], idx, weights)
                 x = hyper_in2 + (inj2[:, :, None] * m[:, None, :]).reshape(T, 8192)
                 H[i, :T] = x.reshape(T, 4, 2048)
             del att, moe, att_hc, moe_hc
