@@ -433,6 +433,7 @@ class MoE:
         w = np.take_along_axis(probs, idx, 1)
         w = w / w.sum(1, keepdims=True)
         y = np.zeros((x.shape[0], 2048), np.float32)
+        contribution_l2_sum = np.zeros(self.wr.shape[0], np.float64)
         if self.full_fetch:
             # windowed: fetch W experts at a time, compute, free — peak RAM
             # stays at W*(4.3+2.1)MB regardless of how many experts the
@@ -452,6 +453,8 @@ class MoE:
                     g_, u_ = gu[:, :512], gu[:, 512:]
                     ye = (silu(g_) * u_) @ dn_w.T
                     ye = ye * w[tok, pos][:, None]
+                    if capture is not None:
+                        contribution_l2_sum[int(e)] += np.linalg.norm(ye, axis=1).sum()
                     np.add.at(y, tok, ye)
                 del bufs
         else:
@@ -464,14 +467,15 @@ class MoE:
                 g_, u_ = gu[:, :512], gu[:, 512:]
                 ye = (silu(g_) * u_) @ dn_w.T
                 ye = ye * w[tok, pos][:, None]
+                if capture is not None:
+                    contribution_l2_sum[int(e)] += np.linalg.norm(ye, axis=1).sum()
                 np.add.at(y, tok, ye)
         sh = (silu(x @ self.sh_g.T) * (x @ self.sh_u.T)) @ self.sh_d.T
         y = y + sh * sigmoid(x @ self.sg)[:, None]
         if capture is not None:
-            capture.setdefault('router_logits', logits)
-            capture.setdefault('router_probs', probs)
-            capture.setdefault('topk_idx', idx)
-            capture.setdefault('topk_w', w)
+            capture['topk_idx'] = idx
+            capture['topk_w'] = w
+            capture['contribution_l2_sum'] = contribution_l2_sum
         return y
 
 
@@ -557,6 +561,7 @@ class DonorModel:
                     weights = cap["topk_w"].reshape(-1)
                     dst["selection_count"] += np.bincount(idx, minlength=256)
                     np.add.at(dst["routing_weight_sum"], idx, weights)
+                    dst["contribution_l2_sum"] += cap["contribution_l2_sum"]
                 x = hyper_in2 + (inj2[:, :, None] * m[:, None, :]).reshape(T, 8192)
                 H[i, :T] = x.reshape(T, 4, 2048)
             del att, moe, att_hc, moe_hc
