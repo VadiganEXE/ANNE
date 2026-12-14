@@ -44,11 +44,37 @@ def select_candidates(counts, weights, by_dataset, keep_per_layer):
     Router frequency is one signal, never the sole criterion. Per-domain
     coverage is retained so rare specialists are not crowded out globally.
     """
-    selected = set(np.argsort(-weights)[:keep_per_layer].tolist())
-    selected.update(np.argsort(-counts)[:max(16, keep_per_layer // 4)].tolist())
-    for values in by_dataset.values():
-        selected.update(np.argsort(-values["routing_weight_sum"])[:8].tolist())
-    return sorted(e for e in selected if counts[e] > 0)
+    if keep_per_layer <= 0:
+        raise ValueError("keep_per_layer must be positive")
+    active = np.flatnonzero(counts > 0)
+    if len(active) <= keep_per_layer:
+        return active.tolist()
+
+    # Reserve half the budget for globally strong experts, then distribute
+    # the remainder across domain-specific rankings. This preserves specialist
+    # coverage without allowing the candidate library to exceed its disk cap.
+    selected = set(np.argsort(-weights)[:max(1, keep_per_layer // 2)].tolist())
+    selected.update(np.argsort(-counts)[:max(1, keep_per_layer // 4)].tolist())
+    domains = list(by_dataset.values())
+    quota = max(1, (keep_per_layer - len(selected)) // max(1, len(domains)))
+    for values in domains:
+        selected.update(np.argsort(-values["routing_weight_sum"])[:quota].tolist())
+    selected = [int(e) for e in selected if counts[e] > 0]
+    if len(selected) > keep_per_layer:
+        # Prefer experts with a strong global score or a high rank in any
+        # domain; the tie-breaker is total activation count.
+        global_order = np.argsort(-weights)
+        global_rank = np.empty(len(weights), dtype=np.int64)
+        global_rank[global_order] = np.arange(len(weights))
+        domain_rank = np.full(len(weights), len(weights), dtype=np.int64)
+        for values in domains:
+            order = np.argsort(-values["routing_weight_sum"])
+            ranks = np.empty(len(weights), dtype=np.int64)
+            ranks[order] = np.arange(len(weights))
+            domain_rank = np.minimum(domain_rank, ranks)
+        selected.sort(key=lambda e: (min(global_rank[e], domain_rank[e]), -counts[e]))
+        selected = selected[:keep_per_layer]
+    return sorted(selected)
 
 
 def save_candidate(streamer, layer, expert, out_dir, stats, dataset_hits):
@@ -85,7 +111,7 @@ def save_candidate(streamer, layer, expert, out_dir, stats, dataset_hits):
 def run_stream_discovery(repo_id, index_path, token=None, tokenizer_path=TOKENIZER,
                          dataset_dir=DATASETS, output_dir=OUT,
                          datasets=("gsm8k","humaneval","arc","wikitext"),
-                         samples_per_dataset=8, max_tokens=256, keep_per_layer=64,
+                         samples_per_dataset=8, max_tokens=256, keep_per_layer=32,
                          seed=1337, on_progress=None, is_cancelled=None):
     emit=on_progress or (lambda *_:None)
     cancelled=is_cancelled or (lambda:False)
@@ -161,7 +187,7 @@ def main():
     p.add_argument("--output",type=Path,default=OUT)
     p.add_argument("--samples-per-dataset",type=int,default=8)
     p.add_argument("--max-tokens",type=int,default=256)
-    p.add_argument("--keep-per-layer",type=int,default=64)
+    p.add_argument("--keep-per-layer",type=int,default=32)
     a=p.parse_args()
     run_stream_discovery(a.repo,a.index,a.token,a.tokenizer,a.datasets_dir,a.output,
         samples_per_dataset=a.samples_per_dataset,max_tokens=a.max_tokens,
