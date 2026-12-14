@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Write aligned expert patches into a new atomic safetensors checkpoint."""
-import argparse,json,sys
+import argparse,json,sys,shutil
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
@@ -22,6 +22,15 @@ def main():
         name=f"model.language_model.layers.{layer}.mlp.experts.{slot}.{suffix[key[0]]}"
         if name in patches: raise ValueError(f"duplicate patch tensor {name}")
         patches[name]=value
+    base_dir=Path(a.base).resolve().parent
+    output_dir=Path(a.output).resolve().parent
+    output_dir.mkdir(parents=True,exist_ok=True)
+    # A standalone model directory also needs the base config/tokenizer files.
+    for item in base_dir.iterdir():
+        if item.is_file() and item.name != Path(a.base).name:
+            destination=output_dir/item.name
+            if not destination.exists():
+                shutil.copy2(item,destination)
     report=write_safetensors_atomic(a.base,a.output,patches,overwrite=a.overwrite)
     report["alignment_evidence"]=metadata
     manifest=Path(a.output).parent/"checkpoint_manifest.json"

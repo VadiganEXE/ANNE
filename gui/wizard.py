@@ -381,10 +381,8 @@ class AuditPage(StepFrame):
 class ExtractPage(StepFrame):
     def __init__(self, master, app):
         super().__init__(master, app)
-        ttk.Label(self, text="Step 3 — Donor Expert Extraction", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="Extract first, preserve everything. Every expert that activates "
-                             "at least once during calibration is preserved — rare experts are "
-                             "never auto-discarded, and nothing is implanted yet.",
+        ttk.Label(self, text="Step 3 — Donor Metadata Sampling", style="Title.TLabel").pack(pady=(28, 4))
+        ttk.Label(self, text="This currently indexes shard headers and samples two layer-0 experts for metadata/checksums. It does not extract every activated expert payload.",
                   style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
 
         self.progress = ttk.Progressbar(self, mode="determinate", length=560)
