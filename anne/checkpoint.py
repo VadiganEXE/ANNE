@@ -4,7 +4,7 @@ import hashlib, json, os, struct, tempfile
 from pathlib import Path
 from typing import Mapping
 import numpy as np
-_DTYPE_BYTES = {"BF16": 2, "F16": 2, "F32": 4}
+_DTYPE_BYTES = {\n    "BOOL": 1, "U8": 1, "I8": 1, "F8_E4M3": 1, "F8_E5M2": 1, "F8_E8M0": 1,\n    "U16": 2, "I16": 2, "BF16": 2, "F16": 2,\n    "U32": 4, "I32": 4, "F32": 4,\n    "U64": 8, "I64": 8, "F64": 8,\n}
 
 def _header(path):
     with Path(path).open("rb") as f:
