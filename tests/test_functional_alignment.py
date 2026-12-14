@@ -46,6 +46,30 @@ class FunctionalAlignmentTests(unittest.TestCase):
         self.assertLess(patch.report["folded_parity_error"], 1e-8)
         self.assertLess(np.linalg.norm(pred - self.yt) / np.linalg.norm(self.yt), 1e-5)
 
+    def test_high_raw_input_error_can_pass_when_expert_ignores_unpredictable_directions(self):
+        rng = np.random.default_rng(81)
+        noisy = self.xd.copy()
+        noisy[:, 6:] += rng.normal(scale=4.0, size=noisy[:, 6:].shape)
+        gate = self.wg.copy()
+        up = self.wu.copy()
+        gate[:, 6:] = 0.0
+        up[:, 6:] = 0.0
+        act = silu(self.xd @ gate.T) * (self.xd @ up.T)
+        donor_y = act @ self.wd.T
+        target_y = donor_y @ self.r
+
+        patch = build_expert_patch(
+            self.xt, noisy, target_y, gate, up, self.wd,
+            AlignmentConfig(
+                ridge=1e-10, train_fraction=0.8, keep_channels=self.i,
+                max_input_error=1e-6, max_output_error=1e-4,
+                min_train_rows=64, seed=11,
+            ),
+        )
+        self.assertGreater(patch.report["input_error_heldout"], 0.1)
+        self.assertFalse(patch.report["input_error_gate_applied"])
+        self.assertLess(patch.report["expert_output_error_heldout"], 1e-4)
+
     def test_rejects_poor_input_alignment(self):
         bad = self.rng.normal(size=self.xd.shape)
         with self.assertRaises(AlignmentRejected):
