@@ -22,7 +22,15 @@ def main():
         name=f"model.language_model.layers.{layer}.mlp.experts.{slot}.{suffix[key[0]]}"
         if name in patches: raise ValueError(f"duplicate patch tensor {name}")
         patches[name]=value
-    base_dir=Path(a.base).resolve().parent
+    identities={ev.get("target_model_identity") for ev in metadata.get("evidence",[])}
+    if len(identities)!=1 or None in identities:
+        raise SystemExit("patch archive lacks a single verified target model identity")
+    base_file=Path(a.base).resolve()
+    base_stat=base_file.stat()
+    actual_identity=f"{base_file}:{base_stat.st_size}:{base_stat.st_mtime_ns}"
+    if actual_identity!=next(iter(identities)):
+        raise SystemExit("patch archive was built for a different target checkpoint")
+    base_dir=base_file.parent
     output_dir=Path(a.output).resolve().parent
     output_dir.mkdir(parents=True,exist_ok=True)
     # A standalone model directory also needs the base config/tokenizer files.
