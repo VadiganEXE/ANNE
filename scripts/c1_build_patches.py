@@ -27,6 +27,8 @@ def main():
         raise SystemExit("target/donor token fingerprints differ")
     if manifests[0].get("sample_seed")!=manifests[1].get("sample_seed"):
         raise SystemExit("target/donor sample seeds differ")
+    if not manifests[0].get("model_identity") or not manifests[1].get("model_identity"):
+        raise SystemExit("capture manifests are outdated; rerun scripts/c1_capture.py for both models")
     fingerprint=":".join((manifests[0]["token_fingerprint"],str(manifests[0]["sample_seed"]),str(manifests[0]["sample_count"]),manifests[0]["model_identity"],manifests[1]["model_identity"]))
     fp_path=ROOT/"state/layer_compat.fingerprint"
     if not fp_path.is_file() or fp_path.read_text().strip()!=fingerprint:
