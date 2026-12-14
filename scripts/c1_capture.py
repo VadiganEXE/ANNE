@@ -188,7 +188,8 @@ def capture_donor(seqs, doms, on_layer=None):
         out, seqs, doms,
         f"{REPO}:{index_stat.st_size}:{index_stat.st_mtime_ns}"
     )
-    if (old_manifest.get('token_fingerprint') != new_manifest['token_fingerprint']\n            or old_manifest.get('model_identity') != new_manifest['model_identity']):
+    if (old_manifest.get('token_fingerprint') != new_manifest['token_fingerprint']
+            or old_manifest.get('model_identity') != new_manifest['model_identity']):
         ck_dir = CAP / 'donor_ckpt'
         if ck_dir.exists():
             for old_ckpt in ck_dir.glob('H_*.npz'):
