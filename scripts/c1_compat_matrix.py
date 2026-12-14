@@ -25,9 +25,21 @@ def pair_metrics(job):
 
 def main():
     out=ROOT/"state/layer_compat.json"; results={}
-    if out.exists():
+    mt=json.loads((CAP/"target"/"capture_manifest.json").read_text())
+    md=json.loads((CAP/"donor"/"capture_manifest.json").read_text())
+    if mt.get("token_fingerprint")!=md.get("token_fingerprint"):
+        raise SystemExit("target/donor captures have different token fingerprints")
+    if mt.get("sample_seed")!=md.get("sample_seed"):
+        raise SystemExit("target/donor captures have different sample seeds")
+    fingerprint=":".join((mt["token_fingerprint"],str(mt["sample_seed"]),str(mt["sample_count"])))
+    fp_path=ROOT/"state/layer_compat.fingerprint"
+    old_fingerprint=fp_path.read_text().strip() if fp_path.exists() else None
+    if old_fingerprint==fingerprint and out.exists():
         try: results=json.loads(out.read_text())
         except json.JSONDecodeError: results={}
+    else:
+        results={}
+        fp_path.write_text(fingerprint)
     jobs=[(t,d) for t in range(24) for d in range(40) if f"{t},{d}" not in results]
     print(f"{len(jobs)} pairs remaining")
     started=time.time()
