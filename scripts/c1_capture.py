@@ -93,7 +93,7 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
     return dict(N=N, mean_ent=float(ent.mean()))
 
 
-def _write_capture_manifest(out, seqs, doms):
+def _write_capture_manifest(out, seqs, doms, model_identity):
     import hashlib
     digest = hashlib.sha256()
     for ids in seqs:
@@ -107,7 +107,7 @@ def _write_capture_manifest(out, seqs, doms):
         'sample_seed': 11,
         'sample_count': SAMPLE_TOKENS,
     }
-    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))
+    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))\n    return payload
 
 
 def capture_target(seqs, doms, on_layer=None):
@@ -169,7 +169,25 @@ def capture_donor(seqs, doms, on_layer=None):
     """One pass through the donor with capture at mlp-hc points."""
     out = CAP / 'donor'
     out.mkdir(parents=True, exist_ok=True)
-    _write_capture_manifest(out, seqs, doms)
+    manifest_path = out / 'capture_manifest.json'
+    old_fingerprint = None
+    if manifest_path.exists():
+        try:
+            old_fingerprint = json.loads(manifest_path.read_text()).get('token_fingerprint')
+        except (OSError, json.JSONDecodeError):
+            old_fingerprint = None
+    index_stat = (ROOT / 'donor_index.json').stat()
+    new_manifest = _write_capture_manifest(
+        out, seqs, doms,
+        f"{REPO}:{index_stat.st_size}:{index_stat.st_mtime_ns}"
+    )
+    if old_fingerprint != new_manifest['token_fingerprint']:
+        ck_dir = CAP / 'donor_ckpt'
+        if ck_dir.exists():
+            for old_ckpt in ck_dir.glob('H_*.npz'):
+                old_ckpt.unlink()
+        for old_capture in out.glob('L*.npz'):
+            old_capture.unlink()
     if not TOKF:
         raise RuntimeError('HF token missing; set HF_TOKEN or create Hf.txt')
     s = DonorStreamer(REPO, ROOT / 'donor_index.json', token=TOKF,
