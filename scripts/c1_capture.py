@@ -97,8 +97,8 @@ def _write_capture_manifest(out, seqs, doms, model_identity):
     import hashlib
     digest = hashlib.sha256()
     for ids in seqs:
+        digest.update(np.asarray([len(ids)], dtype='<u8').tobytes())
         digest.update(np.asarray(ids, dtype='<i8').tobytes())
-        digest.update(b"\\0")
     payload = {
         'token_fingerprint': digest.hexdigest(),
         'sequence_count': len(seqs),
