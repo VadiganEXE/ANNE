@@ -28,5 +28,6 @@ def test_candidate_selection_preserves_domain_specialists_and_only_active():
     domain["math"]["routing_weight_sum"][3] = 100.0
     counts[3] = 1
     selected = select_candidates(counts, weights, domain, keep_per_layer=2)
-    assert 0 in selected and 1 in selected and 3 in selected
+    assert 0 in selected and 3 in selected
+    assert len(selected) <= 2
     assert all(counts[i] > 0 for i in selected)
