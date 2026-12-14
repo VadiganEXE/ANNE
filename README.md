@@ -29,9 +29,9 @@ python main.py
 
 For the gated three-phase runner, see [docs/THREE_PHASES.md](docs/THREE_PHASES.md):
 
-\`\`\`bash
+```bash
 python scripts/run_three_phases.py
-\`\`\`
+```
 
 The individual experimental cross-model steps are documented in [docs/PIPELINE.md](docs/PIPELINE.md).
 The underlying sequence is:
