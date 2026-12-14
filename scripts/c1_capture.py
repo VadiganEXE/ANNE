@@ -29,10 +29,12 @@ from anne_np import donor_runner as DR
 from anne_np import runner as BR
 from anne_np.runner import P as BP, rmsnorm
 
+from anne.config import cfg
+cfg.load_token()
 CAP = ROOT / 'state/capture'
-BASE = ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
-REPO = 'orcarouter/Qwen4-35B-A3B-abliterated'
-TOKF = open('/home/z/my-project/anne_repo/Hf.txt').read().strip()
+BASE = Path(cfg.base_model_path) if cfg.base_model_path else ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
+REPO = cfg.donor_repo or 'orcarouter/Qwen4-35B-A3B-abliterated'
+TOKF = cfg.hf_token
 SAMPLE_TOKENS = 4096
 
 
@@ -84,16 +86,42 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
         npz,
         mu_x=X.mean(0), mu_h=h.mean(0), N=N,
         Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),
+        sample_indices=idx.astype(np.int32),
         router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
         sel_counts=sel, topk=topk.astype(np.int16),
         dom_of_token=dom_of_token.astype(np.int8))
     return dict(N=N, mean_ent=float(ent.mean()))
 
 
+def _write_capture_manifest(out, seqs, doms, model_identity):
+    import hashlib
+    digest = hashlib.sha256()
+    for ids in seqs:
+        digest.update(np.asarray([len(ids)], dtype='<u8').tobytes())
+        digest.update(np.asarray(ids, dtype='<i8').tobytes())
+    payload = {
+        'token_fingerprint': digest.hexdigest(),
+        'sequence_count': len(seqs),
+        'token_count': int(sum(len(x) for x in seqs)),
+        'domains': sorted(set(doms)),
+        'sample_seed': 11,
+        'sample_count': SAMPLE_TOKENS,
+        'model_identity': model_identity,
+    }
+    (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))
+    return payload
+
+
 def capture_target(seqs, doms, on_layer=None):
     """One pass, per-layer npz. Mirrors BR.Runner.forward exactly."""
     out = CAP / 'target'
     out.mkdir(parents=True, exist_ok=True)
+    base_file = BASE / 'model.safetensors'
+    base_stat = base_file.stat()
+    _write_capture_manifest(
+        out, seqs, doms,
+        f"{base_file.resolve()}:{base_stat.st_size}:{base_stat.st_mtime_ns}"
+    )
     r = BR.Runner(str(BASE))
     dom_names = sorted(set(doms))
     dom_of_seq = np.array([dom_names.index(d) for d in doms])
@@ -148,6 +176,28 @@ def capture_donor(seqs, doms, on_layer=None):
     """One pass through the donor with capture at mlp-hc points."""
     out = CAP / 'donor'
     out.mkdir(parents=True, exist_ok=True)
+    manifest_path = out / 'capture_manifest.json'
+    old_manifest = {}
+    if manifest_path.exists():
+        try:
+            old_manifest = json.loads(manifest_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            old_manifest = {}
+    index_stat = (ROOT / 'donor_index.json').stat()
+    new_manifest = _write_capture_manifest(
+        out, seqs, doms,
+        f"{REPO}:{index_stat.st_size}:{index_stat.st_mtime_ns}"
+    )
+    if (old_manifest.get('token_fingerprint') != new_manifest['token_fingerprint']
+            or old_manifest.get('model_identity') != new_manifest['model_identity']):
+        ck_dir = CAP / 'donor_ckpt'
+        if ck_dir.exists():
+            for old_ckpt in ck_dir.glob('H_*.npz'):
+                old_ckpt.unlink()
+        for old_capture in out.glob('L*.npz'):
+            old_capture.unlink()
+    if not TOKF:
+        raise RuntimeError('HF token missing; set HF_TOKEN or create Hf.txt')
     s = DonorStreamer(REPO, ROOT / 'donor_index.json', token=TOKF,
                       cache_dir=ROOT / 'state/donor_hdrs')
     dm = DR.DonorModel(s)
@@ -271,12 +321,22 @@ def capture_donor(seqs, doms, on_layer=None):
         X = np.concatenate(per_layer_X[L])
         h_ = np.concatenate(per_layer_h[L])
         lg = np.concatenate(per_layer_logits[L])
-        if (out / f'L{L}.npz').exists():
-            # seeded sampling -> byte-identical rewrite; skip to save disk churn
-            d_ = np.load(out / f'L{L}.npz')
-            info = dict(N=int(d_['N']), mean_ent=float(d_['entropy'].mean()))
-        else:
-            info = _dump_layer(out / f'L{L}.npz', X, h_, lg, dom_of_token, 8)
+        existing = out / f'L{L}.npz'
+        expected_indices = np.random.RandomState(11).choice(
+            X.shape[0], min(SAMPLE_TOKENS, X.shape[0]), replace=False
+        )
+        capture_is_current = False
+        if existing.exists():
+            with np.load(existing, allow_pickle=False) as previous:
+                capture_is_current = (
+                    "sample_indices" in previous.files
+                    and np.array_equal(previous["sample_indices"], expected_indices)
+                )
+                if capture_is_current:
+                    info = dict(N=int(previous["N"]),
+                                mean_ent=float(previous["entropy"].mean()))
+        if not capture_is_current:
+            info = _dump_layer(existing, X, h_, lg, dom_of_token, 8)
         per_layer_X[L] = None
         per_layer_h[L] = None
         per_layer_logits[L] = None

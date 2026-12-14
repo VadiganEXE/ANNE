@@ -1,89 +1,83 @@
-# ANNE — Autonomous Neural Network Extraction
+# ANNE — MoE Expert Analysis and Transplantation
 
-**Extract first. Preserve everything. Evaluate second. Let the user choose what to implant.**
+**Measure first. Transform only when compatible. Never publish an unverified checkpoint.**
 
-ANNE is a MoE expert extraction, compression, and transplantation system that
-never overwrites the original models and never discards rare experts
-automatically. All displayed controls connect to real backend operations —
-streaming shard readers, live router profiling, HTTP-range donor access and
-recorded run evidence. No fabricated metrics.
+ANNE is a research tool for inspecting MoE checkpoints, profiling routers,
+measuring cross-model expert compatibility, and testing expert replacements.
+The original base model is never modified.
 
-## Quick Start
+## What currently runs
+
+- Model audit: real local checkpoint and streamed donor-header inspection.
+- Donor sampling: indexes donor shards and samples two layer-0 experts for
+  metadata/checksums. It does **not** yet extract every activated expert
+  payload into a complete expert library.
+- Base analysis: real NumPy router profiling.
+- GUI steps 5–7: historical run-state views and storage/replacement estimates,
+  not executable extraction/compression/replacement operations.
+- GUI step 8: displays the CLI pipeline; it does not claim to run a transplant.
+- CLI transplant pipeline: paired capture, measured layer gate, on-demand evaluation of actual target
+  expert outputs, folded expert alignment, transactional checkpoint
+  writing, and same-runner NLL verification.
+
+## Quick start
 
 ```bash
 pip install -r requirements.txt
 python main.py
 ```
 
-A dark-mode step-by-step wizard opens. First launch asks for the operating
-mode, then walks through the ten workflow steps:
+For the experimental cross-model pipeline, see [docs/PIPELINE.md](docs/PIPELINE.md).
+The required sequence is:
 
-1. **Select Models** — local base MoE + donor MoE; download locally or stream
-   (very large donors stay streamed, zero donor disk — your choice, never forced)
-2. **Model Audit** — real architecture / expert-layout / shard audit
-   (donor audited via live HTTP header reads)
-3. **Donor Extraction** — shard-aware streaming extraction; every expert that
-   activates at least once is preserved; nothing is implanted yet
-4. **Base Analysis** — live router profiling on real calibration data
-   (numpy forward runner, no torch required); base experts cataloged, not replaced
-5. **Donor Selection** — percentage of the ranked extracted set
-   (100%…10%), multi-criteria ranking, live storage math
-6. **Compression** — storage-reduction targets 10%…90%, real width/byte
-   tables; originals never overwritten
-7. **Replacement Planning** — how many base experts to replace and in which
-   direction (independent of donor selection)
-8. **Implantation** — runs only after explicit confirmation; output written to
-   `./output/`; original models untouched
-9. **Validation** — remote sha256 verification against the HF hub, local
-   structural audit, live causality probe, recorded evidence checks
-10. **Results** — measured report with export
-
-## Design Principles
-
-- No gradient descent / backprop / LoRA / distillation — closed-form math only
-  (Wanda channel scoring, float64 ridge projection, residual-stream alignment)
-- Stream tensors from disk or HTTP ranges — never load full models
-- Original base & donor models are never modified
-- Every activated expert is preserved by default; rarely activated experts are
-  not automatically weak
-- Percentage-based donor selection and base replacement are independent decisions
-- Donor selection % refers to the ranked extracted set, not the donor's total experts
-
-## Directory Layout
-
-```
-ANNE/
-├── main.py                 # Launch the GUI (--demo for a scripted walkthrough)
-├── gui/wizard.py           # Step-by-step dark GUI (10 steps + mode page)
-├── anne/                   # Core backend modules
-│   ├── config.py           # settings, resource budgets, persisted preferences
-│   ├── audit.py            # real architecture/tensor audits
-│   ├── donor.py            # HTTP-range streaming shard reader
-│   ├── extractor.py        # expert library, multi-criteria ranking, extraction jobs
-│   ├── profiler.py          # live router profiling on the base model
-│   ├── validate.py         # remote sha + structural + causality checks
-│   └── state.py            # recorded run-state manifest
-├── anne_np/                # numpy verification stack (forward runner, audits)
-├── state/                  # run manifests, settings, quick-bench evidence
-├── experts/                # Extracted expert library + manifest
-├── output/                 # Final implanted models
-├── basemodels/             # Local base models
-├── datasets/               # Calibration / evaluation data
-└── logs/                   # Evidence logs from recorded runs
+```bash
+python scripts/c1_capture.py target
+python scripts/c1_capture.py donor
+python scripts/c1_compat_matrix.py
+python scripts/select_pairs.py
+python scripts/ablation.py
+python scripts/c1_build_patches.py --slots-per-layer 1
+python scripts/c1_write_checkpoint.py
+python scripts/c1_verify_checkpoint.py
 ```
 
-## Recorded run evidence
+The pipeline intentionally stops if no layer pair or expert passes held-out
+alignment. The recorded Qwen3.5-2B/Qwen4-35B measurements previously showed
+minimum layer input error around 1.60, far above the current 0.25 acceptance
+threshold. Unless new captures/measurements improve that result, zero layers
+will be approved and no checkpoint will be produced.
 
-`state/run3_state.json` carries the measured facts of run `20261210-043038-68ca`
-(donor `orcarouter/Qwen4-35B-A3B-abliterated` → base
-`Qwen3.5-2B-MoE-A1.3B-abliterated`): 14.52 GB streamed over HTTP ranges in
-49.8 min, 768 transplant sets, 3.78 GB FP16 output, 2328 patched tensors,
-banded audit PASS, causality PASS (≤5e-6), uploaded and server-verified at
-https://huggingface.co/VADAGIN/Qwen3.5-2B-MoE-A1.3B-abliterated-ANNE
-(sha256 `a8c3ca21…69d5d0561`). The NLL evaluator discrepancy is disclosed
-openly in the state manifest and on the model card.
+## Technical constraints
 
-## Notes
+- No LoRA, runtime adapters, router replacement, or full-model fine-tuning in
+  this closed-form path.
+- Input and output transforms are folded into target-layout SwiGLU weights.
+- Target router, shared expert, attention, and residual-stream weights remain
+  untouched.
+- The safetensors writer validates tensor names/shapes/dtypes and atomically
+  publishes a new file; it does not modify the base.
+- Functional matching is not proof of donor-specific capability transfer.
+  NLL preservation is not a capability gain. Domain-specific held-out task
+  improvements still need to be demonstrated.
 
-- `Hf.txt` (HF token) is loaded if present and is gitignored — never committed.
-- torch is optional; the verification stack and wizard run on numpy only.
+## Historical evidence
+
+Files under `state/` and `logs/` include earlier run records. Those records
+are historical; they are not evidence that the new alignment pipeline has
+produced a valid transplant. In particular, do not reuse old v0.3/v0.4 patch
+archives or blended checkpoints as source material.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The synthetic tests validate alignment math, layer-selection gates, and
+transactional checkpoint writing. They do not replace full-model integration
+or domain benchmark evaluation.
+
+## Credentials
+
+Set `HF_TOKEN` or put the token in local `Hf.txt`. The token file is
+gitignored and must never be committed.
