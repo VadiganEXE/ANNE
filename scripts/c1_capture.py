@@ -32,7 +32,9 @@ from anne_np.runner import P as BP, rmsnorm
 CAP = ROOT / 'state/capture'
 BASE = ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
 REPO = 'orcarouter/Qwen4-35B-A3B-abliterated'
-from anne.config import cfg\ncfg.load_token()\nTOKF = cfg.hf_token
+from anne.config import cfg
+cfg.load_token()
+TOKF = cfg.hf_token
 SAMPLE_TOKENS = 4096
 
 
@@ -83,7 +85,8 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n):
     np.savez_compressed(
         npz,
         mu_x=X.mean(0), mu_h=h.mean(0), N=N,
-        Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),\n        sample_indices=idx.astype(np.int32),
+        Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),
+        sample_indices=idx.astype(np.int32),
         router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
         sel_counts=sel, topk=topk.astype(np.int16),
         dom_of_token=dom_of_token.astype(np.int8))
