@@ -38,7 +38,7 @@ def load_sequences(tokenizer_path, dataset_dir, names, per_dataset, max_tokens, 
     rng.shuffle(seqs)
     return seqs
 
-def select_candidates(counts, weights, by_dataset, keep_per_layer):
+def select_candidates(counts, weights, contribution, by_dataset, keep_per_layer):
     """Union globally useful and domain-specific active experts.
 
     Router frequency is one signal, never the sole criterion. Per-domain
@@ -53,22 +53,23 @@ def select_candidates(counts, weights, by_dataset, keep_per_layer):
     # Reserve half the budget for globally strong experts, then distribute
     # the remainder across domain-specific rankings. This preserves specialist
     # coverage without allowing the candidate library to exceed its disk cap.
-    selected = set(np.argsort(-weights)[:max(1, keep_per_layer // 2)].tolist())
-    selected.update(np.argsort(-counts)[:max(1, keep_per_layer // 4)].tolist())
+    selected = set(np.argsort(-contribution)[:max(1, keep_per_layer // 2)].tolist())
+    selected.update(np.argsort(-weights)[:max(1, keep_per_layer // 4)].tolist())
+    selected.update(np.argsort(-counts)[:max(1, keep_per_layer // 8)].tolist())
     domains = list(by_dataset.values())
     quota = max(1, (keep_per_layer - len(selected)) // max(1, len(domains)))
     for values in domains:
-        selected.update(np.argsort(-values["routing_weight_sum"])[:quota].tolist())
+        selected.update(np.argsort(-values["contribution_l2_sum"])[:quota].tolist())
     selected = [int(e) for e in selected if counts[e] > 0]
     if len(selected) > keep_per_layer:
         # Prefer experts with a strong global score or a high rank in any
         # domain; the tie-breaker is total activation count.
-        global_order = np.argsort(-weights)
+        global_order = np.argsort(-contribution)
         global_rank = np.empty(len(weights), dtype=np.int64)
         global_rank[global_order] = np.arange(len(weights))
         domain_rank = np.full(len(weights), len(weights), dtype=np.int64)
         for values in domains:
-            order = np.argsort(-values["routing_weight_sum"])
+            order = np.argsort(-values["contribution_l2_sum"])
             ranks = np.empty(len(weights), dtype=np.int64)
             ranks[order] = np.arange(len(weights))
             domain_rank = np.minimum(domain_rank, ranks)
@@ -101,6 +102,7 @@ def save_candidate(streamer, layer, expert, out_dir, stats, dataset_hits):
         "weights_sha256":hashlib.sha256(final.read_bytes()).hexdigest(),
         "selection_count":int(stats["selection_count"][expert]),
         "routing_weight_sum":float(stats["routing_weight_sum"][expert]),
+        "weighted_output_contribution_l2":float(stats["contribution_l2_sum"][expert]),
         "dataset_hits":dataset_hits,
         "selection_basis":"router frequency + normalized routing weight + per-domain coverage",
         "status":"provisional; requires alignment and held-out validation",
@@ -122,6 +124,7 @@ def run_stream_discovery(repo_id, index_path, token=None, tokenizer_path=TOKENIZ
     ple=PleRowFetcher(s,model.ple_mult,model.ple_hs,model.ple_ho,n_threads=16)
     stats=[{"selection_count":np.zeros(EXPERTS,np.int64),
             "routing_weight_sum":np.zeros(EXPERTS,np.float64),
+            "contribution_l2_sum":np.zeros(EXPERTS,np.float64),
             "by_dataset":{}} for _ in range(LAYERS)]
     emit("start",{"sequences":len(seqs),"datasets":sorted({n for n,_ in seqs}),
                   "layers":LAYERS,"experts_per_layer":EXPERTS,
@@ -133,16 +136,20 @@ def run_stream_discovery(repo_id, index_path, token=None, tokenizer_path=TOKENIZ
             emit("cancelled",{"completed_sequences":i-1}); return None
         rows=ple.needed_rows([ids]); ple_rows=ple.fetch(rows)
         captures=[{"selection_count":np.zeros(EXPERTS,np.int64),
-                   "routing_weight_sum":np.zeros(EXPERTS,np.float64)} for _ in range(LAYERS)]
+                   "routing_weight_sum":np.zeros(EXPERTS,np.float64),
+                   "contribution_l2_sum":np.zeros(EXPERTS,np.float64)} for _ in range(LAYERS)]
         model.forward([ids],ple_rows,capture_per_layer=captures)
         for layer,cap in enumerate(captures):
             st=stats[layer]
             st["selection_count"]+=cap["selection_count"]
             st["routing_weight_sum"]+=cap["routing_weight_sum"]
+            st["contribution_l2_sum"]+=cap["contribution_l2_sum"]
             ds=st["by_dataset"].setdefault(domain,{"selection_count":np.zeros(EXPERTS,np.int64),
-                                                    "routing_weight_sum":np.zeros(EXPERTS,np.float64)})
+                                                    "routing_weight_sum":np.zeros(EXPERTS,np.float64),
+                                                    "contribution_l2_sum":np.zeros(EXPERTS,np.float64)})
             ds["selection_count"]+=cap["selection_count"]
             ds["routing_weight_sum"]+=cap["routing_weight_sum"]
+            ds["contribution_l2_sum"]+=cap["contribution_l2_sum"]
         emit("sequence",{"done":i,"total":len(seqs),"domain":domain,"tokens":len(ids),
                          "seconds":round(time.time()-t0,1),
                          "streamed_gb":round(s.bytes_read/1e9,3),"requests":s.requests_made})
@@ -155,11 +162,14 @@ def run_stream_discovery(repo_id, index_path, token=None, tokenizer_path=TOKENIZ
               "layers":{},"candidates":[]}
     for layer,st in enumerate(stats):
         counts,weights=st["selection_count"],st["routing_weight_sum"]
-        selected=select_candidates(counts,weights,st["by_dataset"],keep_per_layer)
+        contribution=st["contribution_l2_sum"]
+        selected=select_candidates(counts,weights,contribution,st["by_dataset"],keep_per_layer)
         manifest["layers"][str(layer)]={"selected_count":len(selected),
             "selection_count":counts.tolist(),"routing_weight_sum":weights.tolist(),
+            "contribution_l2_sum":contribution.tolist(),
             "datasets":{name:{"selection_count":v["selection_count"].tolist(),
-                              "routing_weight_sum":v["routing_weight_sum"].tolist()}
+                              "routing_weight_sum":v["routing_weight_sum"].tolist(),
+                              "contribution_l2_sum":v["contribution_l2_sum"].tolist()}
                         for name,v in st["by_dataset"].items()}}
         for expert in selected:
             if cancelled():
