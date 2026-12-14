@@ -38,6 +38,19 @@ def load_sequences(tokenizer_path, dataset_dir, names, per_dataset, max_tokens, 
     rng.shuffle(seqs)
     return seqs
 
+def select_candidates(counts, weights, by_dataset, keep_per_layer):
+    """Union globally useful and domain-specific active experts.
+
+    Router frequency is one signal, never the sole criterion. Per-domain
+    coverage is retained so rare specialists are not crowded out globally.
+    """
+    selected = set(np.argsort(-weights)[:keep_per_layer].tolist())
+    selected.update(np.argsort(-counts)[:max(16, keep_per_layer // 4)].tolist())
+    for values in by_dataset.values():
+        selected.update(np.argsort(-values["routing_weight_sum"])[:8].tolist())
+    return sorted(e for e in selected if counts[e] > 0)
+
+
 def save_candidate(streamer, layer, expert, out_dir, stats, dataset_hits):
     prefix = f"model.language_model.layers.{layer}.mlp.experts."
     gu_name, dn_name = prefix+"gate_up_proj", prefix+"down_proj"
@@ -116,11 +129,7 @@ def run_stream_discovery(repo_id, index_path, token=None, tokenizer_path=TOKENIZ
               "layers":{},"candidates":[]}
     for layer,st in enumerate(stats):
         counts,weights=st["selection_count"],st["routing_weight_sum"]
-        selected=set(np.argsort(-weights)[:keep_per_layer].tolist())
-        selected.update(np.argsort(-counts)[:max(16,keep_per_layer//4)].tolist())
-        for ds in st["by_dataset"].values():
-            selected.update(np.argsort(-ds["routing_weight_sum"])[:8].tolist())
-        selected=sorted(e for e in selected if counts[e]>0)
+        selected=select_candidates(counts,weights,st["by_dataset"],keep_per_layer)
         manifest["layers"][str(layer)]={"selected_count":len(selected),
             "selection_count":counts.tolist(),"routing_weight_sum":weights.tolist(),
             "datasets":{name:{"selection_count":v["selection_count"].tolist(),
