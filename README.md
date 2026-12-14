@@ -87,3 +87,14 @@ openly in the state manifest and on the model card.
 
 - `Hf.txt` (HF token) is loaded if present and is gitignored — never committed.
 - torch is optional; the verification stack and wizard run on numpy only.
+
+## Cross-model transplant status
+
+The legacy v0.3 cross-model transplant writer is currently fail-closed. Its
+input projection was not folded into donor gate/up weights, and its output fit
+used target residual inputs instead of actual target expert outputs. The new
+`anne/functional_alignment.py` implements and tests the folded input/output
+alignment math for functional replacement, but the end-to-end writer and
+whole-model capability gate are not yet integrated. Do not treat the old
+v0.3 patch artifacts or low-regression blend results as evidence of donor
+capability transfer. See `docs/FUNCTIONAL_ALIGNMENT.md`.
