@@ -1,146 +1,511 @@
 {
- "0": {
-  "donor": 0,
-  "e_in": 2.5305,
-  "e_out": 0.9295,
-  "verdict": "incompatible"
- },
- "1": {
-  "donor": 0,
-  "e_in": 1.6621,
-  "e_out": 1.3174,
-  "verdict": "incompatible"
- },
- "2": {
-  "donor": 0,
-  "e_in": 1.5959,
-  "e_out": 1.4367,
-  "verdict": "incompatible"
- },
- "3": {
-  "donor": 0,
-  "e_in": 1.7097,
-  "e_out": 1.7472,
-  "verdict": "incompatible"
- },
- "4": {
-  "donor": 0,
-  "e_in": 1.7621,
-  "e_out": 1.8889,
-  "verdict": "incompatible"
- },
- "5": {
-  "donor": 0,
-  "e_in": 1.7854,
-  "e_out": 1.94,
-  "verdict": "incompatible"
- },
- "6": {
-  "donor": 0,
-  "e_in": 1.7838,
-  "e_out": 1.9467,
-  "verdict": "incompatible"
- },
- "7": {
-  "donor": 0,
-  "e_in": 1.8495,
-  "e_out": 1.9123,
-  "verdict": "incompatible"
- },
- "8": {
-  "donor": 1,
-  "e_in": 2.2652,
-  "e_out": 2.0334,
-  "verdict": "incompatible"
- },
- "9": {
-  "donor": 1,
-  "e_in": 2.1555,
-  "e_out": 2.0061,
-  "verdict": "incompatible"
- },
- "10": {
-  "donor": 14,
-  "e_in": 2.1977,
-  "e_out": 1.9855,
-  "verdict": "incompatible"
- },
- "11": {
-  "donor": 14,
-  "e_in": 2.1999,
-  "e_out": 1.9857,
-  "verdict": "incompatible"
- },
- "12": {
-  "donor": 14,
-  "e_in": 2.251,
-  "e_out": 2.1665,
-  "verdict": "incompatible"
- },
- "13": {
-  "donor": 14,
-  "e_in": 2.354,
-  "e_out": 2.418,
-  "verdict": "incompatible"
- },
- "14": {
-  "donor": 14,
-  "e_in": 2.4015,
-  "e_out": 2.5672,
-  "verdict": "incompatible"
- },
- "15": {
-  "donor": 14,
-  "e_in": 2.4959,
-  "e_out": 2.8516,
-  "verdict": "incompatible"
- },
- "16": {
-  "donor": 14,
-  "e_in": 2.5151,
-  "e_out": 2.7903,
-  "verdict": "incompatible"
- },
- "17": {
-  "donor": 14,
-  "e_in": 2.6273,
-  "e_out": 2.8095,
-  "verdict": "incompatible"
- },
- "18": {
-  "donor": 1,
-  "e_in": 2.5068,
-  "e_out": 2.7953,
-  "verdict": "incompatible"
- },
- "19": {
-  "donor": 0,
-  "e_in": 2.1137,
-  "e_out": 2.8445,
-  "verdict": "incompatible"
- },
- "20": {
-  "donor": 0,
-  "e_in": 2.0833,
-  "e_out": 2.7023,
-  "verdict": "incompatible"
- },
- "21": {
-  "donor": 0,
-  "e_in": 2.084,
-  "e_out": 2.6552,
-  "verdict": "incompatible"
- },
- "22": {
-  "donor": 1,
-  "e_in": 2.4615,
-  "e_out": 2.6326,
-  "verdict": "incompatible"
- },
- "23": {
-  "donor": 1,
-  "e_in": 2.419,
-  "e_out": 2.5738,
-  "verdict": "incompatible"
- }
+  "version": 2,
+  "accepted": {},
+  "rejected": {
+    "0": {
+      "target_layer": 0,
+      "donor_layer": 0,
+      "e_in": 2.53459,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.53459
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 4.137054
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 4.705237
+        }
+      ]
+    },
+    "1": {
+      "target_layer": 1,
+      "donor_layer": 0,
+      "e_in": 1.663415,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.663415
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.504483
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.970691
+        }
+      ]
+    },
+    "2": {
+      "target_layer": 2,
+      "donor_layer": 0,
+      "e_in": 1.596782,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.596782
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.194877
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.505692
+        }
+      ]
+    },
+    "3": {
+      "target_layer": 3,
+      "donor_layer": 0,
+      "e_in": 1.710532,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.710532
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.272211
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.486404
+        }
+      ]
+    },
+    "4": {
+      "target_layer": 4,
+      "donor_layer": 0,
+      "e_in": 1.763124,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.763124
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.264563
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.423895
+        }
+      ]
+    },
+    "5": {
+      "target_layer": 5,
+      "donor_layer": 0,
+      "e_in": 1.786004,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.786004
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.234335
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.349353
+        }
+      ]
+    },
+    "6": {
+      "target_layer": 6,
+      "donor_layer": 0,
+      "e_in": 1.78463,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.78463
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.189179
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.243809
+        }
+      ]
+    },
+    "7": {
+      "target_layer": 7,
+      "donor_layer": 0,
+      "e_in": 1.850646,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.850646
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.250321
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.294451
+        }
+      ]
+    },
+    "8": {
+      "target_layer": 8,
+      "donor_layer": 0,
+      "e_in": 1.885678,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.885678
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.275735
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.310723
+        }
+      ]
+    },
+    "9": {
+      "target_layer": 9,
+      "donor_layer": 0,
+      "e_in": 1.821732,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.821732
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.165076
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.198141
+        }
+      ]
+    },
+    "10": {
+      "target_layer": 10,
+      "donor_layer": 0,
+      "e_in": 1.771676,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.771676
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.092603
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.122771
+        }
+      ]
+    },
+    "11": {
+      "target_layer": 11,
+      "donor_layer": 0,
+      "e_in": 1.779288,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.779288
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.099064
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.128188
+        }
+      ]
+    },
+    "12": {
+      "target_layer": 12,
+      "donor_layer": 0,
+      "e_in": 1.825541,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.825541
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.160609
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.186376
+        }
+      ]
+    },
+    "13": {
+      "target_layer": 13,
+      "donor_layer": 0,
+      "e_in": 1.914385,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.914385
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.248984
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.281984
+        }
+      ]
+    },
+    "14": {
+      "target_layer": 14,
+      "donor_layer": 0,
+      "e_in": 1.92196,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.92196
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.27197
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.322806
+        }
+      ]
+    },
+    "15": {
+      "target_layer": 15,
+      "donor_layer": 0,
+      "e_in": 1.980328,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.980328
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.360339
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.415763
+        }
+      ]
+    },
+    "16": {
+      "target_layer": 16,
+      "donor_layer": 0,
+      "e_in": 1.959196,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 1.959196
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.354705
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.411945
+        }
+      ]
+    },
+    "17": {
+      "target_layer": 17,
+      "donor_layer": 0,
+      "e_in": 2.032542,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.032542
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.447159
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.514848
+        }
+      ]
+    },
+    "18": {
+      "target_layer": 18,
+      "donor_layer": 0,
+      "e_in": 2.078828,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.078828
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.518261
+        },
+        {
+          "donor_layer": 3,
+          "e_in": 2.590636
+        }
+      ]
+    },
+    "19": {
+      "target_layer": 19,
+      "donor_layer": 0,
+      "e_in": 2.115433,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.115433
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.558552
+        },
+        {
+          "donor_layer": 37,
+          "e_in": 2.629444
+        }
+      ]
+    },
+    "20": {
+      "target_layer": 20,
+      "donor_layer": 0,
+      "e_in": 2.084912,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.084912
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.510325
+        },
+        {
+          "donor_layer": 37,
+          "e_in": 2.546603
+        }
+      ]
+    },
+    "21": {
+      "target_layer": 21,
+      "donor_layer": 0,
+      "e_in": 2.085518,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.085518
+        },
+        {
+          "donor_layer": 1,
+          "e_in": 2.515597
+        },
+        {
+          "donor_layer": 39,
+          "e_in": 2.517617
+        }
+      ]
+    },
+    "22": {
+      "target_layer": 22,
+      "donor_layer": 0,
+      "e_in": 2.053222,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.053222
+        },
+        {
+          "donor_layer": 37,
+          "e_in": 2.453802
+        },
+        {
+          "donor_layer": 39,
+          "e_in": 2.460145
+        }
+      ]
+    },
+    "23": {
+      "target_layer": 23,
+      "donor_layer": 0,
+      "e_in": 2.029205,
+      "threshold": 0.25,
+      "compatible": false,
+      "best_alternatives": [
+        {
+          "donor_layer": 0,
+          "e_in": 2.029205
+        },
+        {
+          "donor_layer": 37,
+          "e_in": 2.388213
+        },
+        {
+          "donor_layer": 39,
+          "e_in": 2.398411
+        }
+      ]
+    }
+  },
+  "selection_metric": "heldout_target_to_donor_input_error"
 }

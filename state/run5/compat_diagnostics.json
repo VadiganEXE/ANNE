@@ -1,0 +1,193 @@
+{
+  "config": {
+    "fit_rows": 2048,
+    "hold_rows": 1024,
+    "ridge": 0.0001
+  },
+  "cross_pairs": {
+    "t2->d0": {
+      "train_e_in": 0.0351,
+      "heldout_e_in": 1.5968
+    },
+    "t0->d0": {
+      "train_e_in": 0.0725,
+      "heldout_e_in": 2.5346
+    },
+    "t12->d0": {
+      "train_e_in": 0.0519,
+      "heldout_e_in": 1.8255
+    },
+    "t2->d2": {
+      "train_e_in": 0.0578,
+      "heldout_e_in": 2.544
+    },
+    "t12->d12": {
+      "train_e_in": 0.0694,
+      "heldout_e_in": 2.421
+    }
+  },
+  "same_model_reference": {
+    "target_L2_to_target": {
+      "L0": 1.4919,
+      "L4": 1.7773,
+      "L8": 2.2975,
+      "L12": 2.463,
+      "L16": 2.9364,
+      "L20": 3.0524
+    },
+    "donor_L0_to_donor": {
+      "L0": 0.0611,
+      "L8": 3.0717,
+      "L16": 3.6644,
+      "L24": 3.6009,
+      "L32": 3.9201
+    }
+  },
+  "self_layer_sanity": {
+    "train_e_in": 0.0002,
+    "heldout_e_in": 0.347
+  },
+  "geometry": {
+    "t0_vs_d0": {
+      "cka": 0.0,
+      "principal_angles_top10_deg": [
+        71.6,
+        72.7,
+        73.5,
+        74.2,
+        74.7,
+        75.8,
+        76.0,
+        76.4,
+        77.1,
+        77.6
+      ],
+      "principal_angles_mean50_deg": 82.4,
+      "target_stats": {
+        "mean_row_norm": 22.390575408935547,
+        "max_row_norm": 35.08002853393555,
+        "row_norm_p99": 31.418895721435547,
+        "top1_dim_var_fraction": 0.03197292611002922,
+        "top10_dim_var_fraction": 0.08281904458999634,
+        "sv_top5": [
+          209.3,
+          163.9,
+          135.0,
+          125.6,
+          117.8
+        ],
+        "effective_rank": 0.07585974037647247
+      },
+      "donor_stats": {
+        "mean_row_norm": 9.826284408569336,
+        "max_row_norm": 12.668452262878418,
+        "row_norm_p99": 11.38309097290039,
+        "top1_dim_var_fraction": 0.008339205756783485,
+        "top10_dim_var_fraction": 0.037719156593084335,
+        "sv_top5": [
+          81.3,
+          65.0,
+          53.3,
+          49.6,
+          42.8
+        ],
+        "effective_rank": 0.050111912190914154
+      }
+    },
+    "t2_vs_d0": {
+      "cka": 0.0,
+      "principal_angles_top10_deg": [
+        73.0,
+        73.8,
+        74.0,
+        74.4,
+        75.3,
+        75.8,
+        76.0,
+        76.5,
+        76.9,
+        77.1
+      ],
+      "principal_angles_mean50_deg": 82.6,
+      "target_stats": {
+        "mean_row_norm": 36.956993103027344,
+        "max_row_norm": 49.070640563964844,
+        "row_norm_p99": 44.38165283203125,
+        "top1_dim_var_fraction": 0.040031272917985916,
+        "top10_dim_var_fraction": 0.0994560569524765,
+        "sv_top5": [
+          298.2,
+          241.2,
+          205.8,
+          189.8,
+          175.4
+        ],
+        "effective_rank": 0.0695125013589859
+      },
+      "donor_stats": {
+        "mean_row_norm": 9.826284408569336,
+        "max_row_norm": 12.668452262878418,
+        "row_norm_p99": 11.38309097290039,
+        "top1_dim_var_fraction": 0.008339205756783485,
+        "top10_dim_var_fraction": 0.037719156593084335,
+        "sv_top5": [
+          81.3,
+          65.0,
+          53.3,
+          49.6,
+          42.8
+        ],
+        "effective_rank": 0.050111912190914154
+      }
+    },
+    "t12_vs_d0": {
+      "cka": 0.0,
+      "principal_angles_top10_deg": [
+        72.7,
+        74.0,
+        74.8,
+        75.3,
+        75.7,
+        76.3,
+        77.2,
+        77.3,
+        77.5,
+        78.2
+      ],
+      "principal_angles_mean50_deg": 82.8,
+      "target_stats": {
+        "mean_row_norm": 41.724998474121094,
+        "max_row_norm": 46.03438949584961,
+        "row_norm_p99": 44.59614562988281,
+        "top1_dim_var_fraction": 0.016393210738897324,
+        "top10_dim_var_fraction": 0.11284384876489639,
+        "sv_top5": [
+          414.3,
+          334.3,
+          287.6,
+          281.9,
+          252.2
+        ],
+        "effective_rank": 0.03858382627367973
+      },
+      "donor_stats": {
+        "mean_row_norm": 9.826284408569336,
+        "max_row_norm": 12.668452262878418,
+        "row_norm_p99": 11.38309097290039,
+        "top1_dim_var_fraction": 0.008339205756783485,
+        "top10_dim_var_fraction": 0.037719156593084335,
+        "sv_top5": [
+          81.3,
+          65.0,
+          53.3,
+          49.6,
+          42.8
+        ],
+        "effective_rank": 0.050111912190914154
+      }
+    }
+  },
+  "whitened_ridge_best_pair": {
+    "heldout_e_in_whitened_space": 2.0184
+  }
+}

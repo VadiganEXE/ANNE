@@ -88,14 +88,17 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n, contrib=None, dom_contr
         extra['contribution_l2_sum'] = np.asarray(contrib, np.float64)
     if dom_contrib is not None:
         extra['dom_contribution_l2_sum'] = np.asarray(dom_contrib, np.float64)
+    npz = Path(npz)
+    tmp = npz.with_name(npz.name + '.tmp.npz')
     np.savez_compressed(
-        npz,
+        tmp,
         mu_x=X.mean(0), mu_h=h.mean(0), N=N,
         Xs=X[idx].astype(np.float16), hs=h[hidx].astype(np.float16),
         sample_indices=idx.astype(np.int32),
         router_probs=probs.astype(np.float16), entropy=ent.astype(np.float32),
         sel_counts=sel, topk=topk.astype(np.int16),
         dom_of_token=dom_of_token.astype(np.int8), **extra)
+    tmp.replace(npz)
     return dict(N=N, mean_ent=float(ent.mean()))
 
 
@@ -141,7 +144,38 @@ def capture_target(seqs, doms, on_layer=None):
     rope_cache = {}
 
     emb = [r.embed_rows(s) for s in seqs]
+    # resumable: post-layer hidden-state checkpoints (ragged fp16, same
+    # convention as the donor side); resume after the newest layer that has
+    # BOTH a valid capture npz and a state checkpoint.
+    ck = CAP / 'target_ckpt'
+    ck.mkdir(parents=True, exist_ok=True)
+
+    def _npz_ok(p):
+        try:
+            with np.load(p) as z:
+                return 'Xs' in z.files
+        except Exception:
+            return False
+
+    start = -1
     for L in range(r.L):
+        if _npz_ok(out / f'L{L}.npz') and (ck / f'emb_{L}.npz').exists():
+            start = L
+    if start >= 0:
+        c = np.load(ck / f'emb_{start}.npz')
+        ragged, lens = c['ragged'].astype(np.float32), c['lens']
+        off = 0
+        for i in range(len(seqs)):
+            T = int(lens[i])
+            emb[i] = ragged[off:off + T]
+            off += T
+        for old in range(start):
+            p = ck / f'emb_{old}.npz'
+            if p.exists():
+                p.unlink()
+        print(f'  target: resuming after L{start} (ckpt '
+              f'{ragged.nbytes/1e6:.0f}MB)', flush=True)
+    for L in range(start + 1, r.L):
         t0 = time.time()
         for i, ids in enumerate(seqs):
             T = len(ids)
@@ -171,6 +205,16 @@ def capture_target(seqs, doms, on_layer=None):
         per_layer_X[L] = None
         per_layer_h[L] = None
         per_layer_logits[L] = None
+        # post-layer state checkpoint (only the latest is kept)
+        ragged = np.concatenate([e for e in emb])
+        lens = np.array([len(e) for e in emb], np.int32)
+        tmp = ck / f'emb_{L}.npz.new.npz'
+        np.savez(tmp, ragged=ragged.astype(np.float16), lens=lens)
+        tmp.replace(ck / f'emb_{L}.npz')
+        for old in range(L):
+            p = ck / f'emb_{old}.npz'
+            if p.exists():
+                p.unlink()
         if on_layer:
             on_layer(L, 'target', info)
         else:
