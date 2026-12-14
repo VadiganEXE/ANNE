@@ -208,6 +208,24 @@ class DonorStreamer:
             raise IOError(f'{tensor_name}: chunked fetch got {len(data)} != {n}')
         return data
 
+
+    def tensor_slice_bytes(self, tensor_name: str, idx: int) -> bytes:
+        """Fetch one fused expert slice in its exact source dtype."""
+        m = self.tensor_meta(tensor_name)
+        shape = m["shape"]
+        if len(shape) != 3:
+            raise ValueError(f"expected fused [experts, rows, cols], got {shape}")
+        experts, rows, cols = shape
+        if not 0 <= idx < experts:
+            raise IndexError(f"expert {idx} outside [0, {experts})")
+        itemsize = {"BF16": 2, "F16": 2, "F32": 4, "I8": 1, "U8": 1}.get(m["dtype"])
+        if itemsize is None:
+            raise ValueError(f"unsupported expert dtype {m['dtype']}")
+        n = rows * cols * itemsize
+        start = m["data_offsets"][0] + idx * n
+        return self._range_read(self.weight_map[tensor_name], start, start + n,
+                                f"{tensor_name}[{idx}]")
+
     def tensor_slice_f32(self, tensor_name: str, idx: int) -> np.ndarray:
         """One expert's slice of a fused [E, a, b] tensor — reads only that
         expert's byte range (chunked access, never the full 1 GB tensor)."""

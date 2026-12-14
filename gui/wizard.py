@@ -38,6 +38,7 @@ from anne.config import cfg, STATE_DIR, EXPERTS_DIR, BASEMODELS_DIR, LOGS_DIR  #
 from anne.audit import audit_local_model, audit_donor_repo, compatibility_report  # noqa: E402
 from anne.donor import DonorStreamer  # noqa: E402
 from anne.extractor import ExpertLibrary, ExtractionJob, RANK_CRITERIA  # noqa: E402
+from anne_np.stream_discovery import run_stream_discovery  # noqa: E402
 from anne.state import load_run_state, transplant_summary  # noqa: E402
 from anne import profiler, validate  # noqa: E402
 
@@ -382,8 +383,8 @@ class ExtractPage(StepFrame):
     def __init__(self, master, app):
         super().__init__(master, app)
         ttk.Label(self, text="Step 3 — Donor Metadata Sampling", style="Title.TLabel").pack(pady=(28, 4))
-        ttk.Label(self, text="This currently indexes shard headers and samples two layer-0 experts for metadata/checksums. It does not extract every activated expert payload.",
-                  style="Dim.TLabel", justify="center", wraplength=640).pack(pady=(0, 10))
+        ttk.Label(self, text="Runs calibration data through all donor MoE layers using HTTP tensor-range reads. Retains provisional expert candidates only; alignment and held-out validation decide what survives.",
+                  style="Dim.TLabel", justify="center", wraplength=680).pack(pady=(0, 10))
 
         self.progress = ttk.Progressbar(self, mode="determinate", length=560)
         self.progress.pack(pady=4)
@@ -404,6 +405,7 @@ class ExtractPage(StepFrame):
             self.state_btn.configure(text=f"Load Completed Run State ({st.run_id})")
 
     def _start(self):
+        self.app.shared["stream_discovery_done"] = False
         self.start_btn.configure(state="disabled")
         self.cancel_btn.configure(state="normal")
         text_append(self.text, "[start] shard-header streaming begins — this reads REAL "
@@ -435,12 +437,59 @@ class ExtractPage(StepFrame):
 
             ex._emit = emit_to_ui
             ex.run()
+            if job.cancel_flag.is_set():
+                return
+
+            def discovery_event(kind, payload):
+                if kind == "start":
+                    self.app.q.put(("log", "extract",
+                        f"[discovery] {payload['sequences']} calibration sequences; "
+                        f"{payload['layers']} layers x {payload['experts_per_layer']} experts"))
+                    self.app.q.put(("log", "extract",
+                        f"[stream] {payload['policy']}"))
+                elif kind == "sequence":
+                    self.app.q.put(("progress", "extract",
+                                    (payload["done"], payload["total"])))
+                    self.app.q.put(("log", "extract",
+                        f"  seq {payload['done']}/{payload['total']} "
+                        f"({payload['domain']}, {payload['tokens']} tokens; "
+                        f"{payload['streamed_gb']} GB range-read)"))
+                elif kind == "layer_candidates":
+                    self.app.q.put(("log", "extract",
+                        f"  layer {payload['layer']}: retained {payload['selected']} "
+                        f"provisional candidates from {payload['active']} active experts"))
+                elif kind == "done":
+                    self.app.q.put(("log", "extract",
+                        f"[done] {payload['candidate_count']} provisional expert tensors "
+                        f"saved; {payload['streamed_gb']} GB transferred; "
+                        f"manifest: {payload['manifest']}"))
+                    self.app.q.put(("data", "extract", "discovery_done", payload))
+                elif kind == "cancelled":
+                    self.app.q.put(("log", "extract",
+                                    f"[cancel] discovery stopped: {payload}"))
+
+            result = run_stream_discovery(
+                repo_id=self.app.shared["donor_repo"],
+                index_path=self.app.shared["donor_index"],
+                token=cfg.hf_token,
+                tokenizer_path=Path(self.app.shared["base_path"]) / "tokenizer.json",
+                output_dir=EXPERTS_DIR / "streamed_candidates",
+                samples_per_dataset=8,
+                max_tokens=256,
+                keep_per_layer=32,
+                on_progress=discovery_event,
+                is_cancelled=job.cancel_flag.is_set,
+            )
+            self.app.shared["stream_discovery_done"] = result is not None
         self.app.start_job("extract", work, page=self)
 
     def _cancel(self):
         job = self.app.jobs.get("extract")
         if job:
             job.cancel_flag.set()
+            ex = self.app.shared.get("extract_job")
+            if ex:
+                ex.cancel = True
             text_append(self.text, "[user] cancellation requested — finishing current "
                                    "request, manifest stays consistent…")
         self.cancel_btn.configure(state="disabled")
@@ -482,12 +531,15 @@ class ExtractPage(StepFrame):
             self.start_btn.configure(state="normal")
             self.cancel_btn.configure(state="disabled")
             ex = self.app.shared.get("extract_job")
-            if ex and ex.phase == "done":
+            if ex and ex.phase == "done" and self.app.shared.get("stream_discovery_done"):
                 self.mark(True)
-                text_append(self.text, "[done] sample experts preserved in the library "
-                                       "with real checksums. Full donor-forward profiling "
-                                       "(all layers) is available as a real ~50 min run — "
-                                       "or continue with the loaded run state.")
+                text_append(self.text, "[done] calibration-driven discovery completed. "
+                                       "Candidate weights are provisional; run alignment, "
+                                       "compression-frontier and held-out validation before grafting.")
+            elif ex and ex.phase == "done":
+                self.mark(False)
+                text_append(self.text, "[stopped] header/sample stage completed, but "
+                                       "full dataset-driven discovery did not complete.")
             else:
                 text_append(self.text, "[stopped] safe: nothing written to any source model.")
 

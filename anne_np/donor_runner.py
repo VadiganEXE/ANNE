@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional
 
@@ -154,8 +155,9 @@ class PleRowFetcher:
         self.ho = np.asarray(head_offsets, np.int64)
         self.n_threads = n_threads
         self._sess = [requests.Session() for _ in range(n_threads)]
-        for sess in self._sess:
-            sess.headers.update({'Authorization': f'Bearer {s.token}'})
+        if s.token:
+            for sess in self._sess:
+                sess.headers.update({'Authorization': f'Bearer {s.token}'})
 
     def needed_rows(self, seqs: List[np.ndarray]):
         """Global row ids (unique, sorted) for all tokens in all seqs.
@@ -547,8 +549,14 @@ class DonorModel:
                 x = hyper_in + (inj[:, :, None] * a[:, None, :]).reshape(T, 8192)
                 # mlp hyper-connection
                 mixed2, hyper_in2, inj2 = moe_hc(x)
-                cap = capture_per_layer[L] if capture_per_layer else None
+                cap = {} if capture_per_layer is not None else None
                 m = moe(mixed2, capture=cap)
+                if cap is not None:
+                    dst = capture_per_layer[L]
+                    idx = cap["topk_idx"].reshape(-1)
+                    weights = cap["topk_w"].reshape(-1)
+                    dst["selection_count"] += np.bincount(idx, minlength=256)
+                    np.add.at(dst["routing_weight_sum"], idx, weights)
                 x = hyper_in2 + (inj2[:, :, None] * m[:, None, :]).reshape(T, 8192)
                 H[i, :T] = x.reshape(T, 4, 2048)
             del att, moe, att_hc, moe_hc
