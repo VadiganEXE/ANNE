@@ -30,14 +30,14 @@ from anne_np import runner as BR
 from anne_np.runner import P as BP, rmsnorm
 
 from anne.config import cfg
+from anne.capture_manifest import (CAPTURE_SCHEMA_VERSION, SAMPLE_INDEX_SEED,
+                                   capture_file_valid, manifests_compatible)
 cfg.load_token()
 CAP = ROOT / 'state/capture'
 BASE = Path(cfg.base_model_path) if cfg.base_model_path else ROOT / 'basemodels/Qwen3.5-2B-MoE-A1.3B-abliterated'
 REPO = cfg.donor_repo or 'nokeepai/Qwen4-35B-A3B-Unbound'
 TOKF = cfg.hf_token
-SAMPLE_TOKENS = 8192   # was 4096: compat fits need more rows than dims (2048),
-                       # else the ridge map is underdetermined and held-out error
-                       # is dominated by training-span miss, not real incompatibility
+SAMPLE_TOKENS = 8192
 
 
 def load_capture_seqs(n_per_domain=16, seed=7):
@@ -79,7 +79,7 @@ def _dump_layer(npz, X, h, logits, dom_of_token, topk_n, contrib=None, dom_contr
         for e in range(n_exp):
             sel[d, e] = int((topk[m] == e).sum())
     keep = min(SAMPLE_TOKENS, N)
-    idx = np.random.RandomState(11).choice(N, keep, replace=False)
+    idx = np.random.RandomState(SAMPLE_INDEX_SEED).choice(N, keep, replace=False)
     # disk budget: hs is the dominant term (donor: 4-stream 8192-wide).
     # Cap hs rows at HS_TOKENS (2048); regression fits fine at 2048 samples
     # (Xs keeps 4096). Roughly halves per-layer disk on the donor side.
@@ -115,8 +115,10 @@ def _write_capture_manifest(out, seqs, doms, model_identity):
         'sequence_count': len(seqs),
         'token_count': int(sum(len(x) for x in seqs)),
         'domains': sorted(set(doms)),
-        'sample_seed': 11,
-        'sample_count': SAMPLE_TOKENS,
+        'capture_schema_version': CAPTURE_SCHEMA_VERSION,
+        'sample_seed': 7,
+        'sample_count': min(SAMPLE_TOKENS, int(sum(len(x) for x in seqs))),
+        'sample_index_seed': SAMPLE_INDEX_SEED,
         'model_identity': model_identity,
     }
     (out / 'capture_manifest.json').write_text(json.dumps(payload, indent=2))
@@ -129,10 +131,24 @@ def capture_target(seqs, doms, on_layer=None):
     out.mkdir(parents=True, exist_ok=True)
     base_file = BASE / 'model.safetensors'
     base_stat = base_file.stat()
-    _write_capture_manifest(
+    manifest_path = out / 'capture_manifest.json'
+    old_manifest = {}
+    if manifest_path.exists():
+        try:
+            old_manifest = json.loads(manifest_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            old_manifest = {}
+    new_manifest = _write_capture_manifest(
         out, seqs, doms,
         f"{base_file.resolve()}:{base_stat.st_size}:{base_stat.st_mtime_ns}"
     )
+    if not manifests_compatible(old_manifest, new_manifest):
+        for old_capture in out.glob('L*.npz'):
+            old_capture.unlink()
+        ck_dir = CAP / 'target_ckpt'
+        if ck_dir.exists():
+            for old_ckpt in ck_dir.glob('emb_*.npz'):
+                old_ckpt.unlink()
     r = BR.Runner(str(BASE))
     dom_names = sorted(set(doms))
     dom_of_seq = np.array([dom_names.index(d) for d in doms])
@@ -152,17 +168,28 @@ def capture_target(seqs, doms, on_layer=None):
     ck = CAP / 'target_ckpt'
     ck.mkdir(parents=True, exist_ok=True)
 
+    token_count = int(sum(len(x) for x in seqs))
+    expected_count = min(SAMPLE_TOKENS, token_count)
     def _npz_ok(p):
-        try:
-            with np.load(p) as z:
-                return 'Xs' in z.files
-        except Exception:
-            return False
+        return capture_file_valid(p, token_count, expected_count)
 
     start = -1
     for L in range(r.L):
-        if _npz_ok(out / f'L{L}.npz') and (ck / f'emb_{L}.npz').exists():
-            start = L
+        ckpt = ck / f'emb_{L}.npz'
+        if _npz_ok(out / f'L{L}.npz') and ckpt.exists():
+            try:
+                with np.load(ckpt, allow_pickle=False) as state:
+                    valid_state = ('ragged' in state.files and 'lens' in state.files
+                                   and np.array_equal(state['lens'], np.asarray([len(x) for x in seqs], np.int32))
+                                   and state['ragged'].shape[0] == token_count)
+            except (OSError, ValueError, KeyError):
+                valid_state = False
+            if valid_state:
+                start = L
+    if start >= 0 and not all(_npz_ok(out / f'L{L}.npz') for L in range(start + 1)):
+        start = -1
+        for old_ckpt in ck.glob('emb_*.npz'):
+            old_ckpt.unlink()
     if start >= 0:
         c = np.load(ck / f'emb_{start}.npz')
         ragged, lens = c['ragged'].astype(np.float32), c['lens']
@@ -240,8 +267,7 @@ def capture_donor(seqs, doms, on_layer=None):
         out, seqs, doms,
         f"{REPO}:{index_stat.st_size}:{index_stat.st_mtime_ns}"
     )
-    if (old_manifest.get('token_fingerprint') != new_manifest['token_fingerprint']
-            or old_manifest.get('model_identity') != new_manifest['model_identity']):
+    if not manifests_compatible(old_manifest, new_manifest):
         ck_dir = CAP / 'donor_ckpt'
         if ck_dir.exists():
             for old_ckpt in ck_dir.glob('H_*.npz'):
@@ -304,10 +330,28 @@ def capture_donor(seqs, doms, on_layer=None):
     # resume scan: find the highest layer with BOTH its dump and checkpoint;
     # layers below it either have dumps already or are dead weight to redo.
     # (Fixes the old flaw where deleted older checkpoints forced recompute.)
+    token_count = int(sum(len(x) for x in seqs))
+    expected_count = min(SAMPLE_TOKENS, token_count)
     last_ok = -1
     for L in range(40):
-        if (out / f'L{L}.npz').exists() and (ck / f'H_{L}.npz').exists():
+        capture_ok = capture_file_valid(out / f'L{L}.npz', token_count, expected_count)
+        checkpoint = ck / f'H_{L}.npz'
+        checkpoint_ok = False
+        if capture_ok and checkpoint.exists():
+            try:
+                with np.load(checkpoint, allow_pickle=False) as state:
+                    checkpoint_ok = ('ragged' in state.files and 'lens' in state.files
+                                     and np.array_equal(state['lens'], np.asarray([len(x) for x in seqs], np.int32))
+                                     and state['ragged'].shape[0] == token_count)
+            except (OSError, ValueError, KeyError):
+                checkpoint_ok = False
+        if capture_ok and checkpoint_ok:
             last_ok = L
+    if last_ok >= 0 and not all(capture_file_valid(out / f'L{L}.npz', token_count, expected_count)
+                                for L in range(last_ok + 1)):
+        last_ok = -1
+        for old_ckpt in ck.glob('H_*.npz'):
+            old_ckpt.unlink()
     if last_ok >= 0:
         L = last_ok
         c = np.load(ck / f'H_{L}.npz')
@@ -383,19 +427,14 @@ def capture_donor(seqs, doms, on_layer=None):
         h_ = np.concatenate(per_layer_h[L])
         lg = np.concatenate(per_layer_logits[L])
         existing = out / f'L{L}.npz'
-        expected_indices = np.random.RandomState(11).choice(
+        expected_indices = np.random.RandomState(SAMPLE_INDEX_SEED).choice(
             X.shape[0], min(SAMPLE_TOKENS, X.shape[0]), replace=False
         )
-        capture_is_current = False
-        if existing.exists():
+        capture_is_current = capture_file_valid(existing, X.shape[0], len(expected_indices))
+        if capture_is_current:
             with np.load(existing, allow_pickle=False) as previous:
-                capture_is_current = (
-                    "sample_indices" in previous.files
-                    and np.array_equal(previous["sample_indices"], expected_indices)
-                )
-                if capture_is_current:
-                    info = dict(N=int(previous["N"]),
-                                mean_ent=float(previous["entropy"].mean()))
+                info = dict(N=int(previous["N"]),
+                            mean_ent=float(previous["entropy"].mean()))
         if not capture_is_current:
             info = _dump_layer(existing, X, h_, lg, dom_of_token, 8,
                                contrib=cap['contribution_l2_sum'],
